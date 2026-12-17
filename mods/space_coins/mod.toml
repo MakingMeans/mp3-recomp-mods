@@ -1,0 +1,49 @@
+[manifest]
+id = "mp3_space_coins"
+version = "0.2.0"
+display_name = "Monedas de casillas azul y roja"
+description = "Elige cuántas monedas da una casilla azul y cuántas quita una roja (el juego: 3, y el doble en los últimos 5 turnos). En los últimos 5 turnos se duplica, como en el juego, salvo que lo desactives."
+short_description = "Monedas de casillas azules y rojas."
+authors = [ "Grupo de mods MP3" ]
+game_id = "marioparty3"
+minimum_recomp_version = "0.2.18"
+dependencies = []
+optional_dependencies = []
+native_libraries = []
+
+[[manifest.config_options]]
+id = "blue"
+name = "Monedas de la casilla azul"
+description = "Monedas que gana el jugador. Original: 3."
+type = "Number"
+min = 0
+max = 20
+step = 1
+precision = 0
+default = 5
+
+[[manifest.config_options]]
+id = "red"
+name = "Monedas de la casilla roja"
+description = "Monedas que pierde el jugador. Original: 3."
+type = "Number"
+min = 0
+max = 20
+step = 1
+precision = 0
+default = 5
+
+[[manifest.config_options]]
+id = "double_last5"
+name = "Doble en los últimos 5 turnos"
+description = "Sí: en los últimos 5 turnos las casillas dan y quitan el doble, como en el juego."
+type = "Enum"
+options = [ "Sí", "No" ]
+default = "Sí"
+
+[inputs]
+elf_path = "build/mod.elf"
+mod_filename = "mp3_space_coins"
+func_reference_syms_file = "../../syms/marioparty3.us.syms.toml"
+data_reference_syms_files = [ "../../syms/marioparty3.us.datasyms.toml" ]
+additional_files = []

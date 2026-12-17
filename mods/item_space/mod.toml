@@ -1,0 +1,52 @@
+[manifest]
+id = "mp3_item_space"
+version = "0.2.0"
+display_name = "Casilla de objeto configurable"
+description = "Elige qué tan seguido sale Toad, Baby Bowser o el minijuego de objeto al caer en una casilla de objeto. Los valores son pesos: con 1, 1 y 3 (el juego original) salen 20 %, 20 % y 60 %; con 1, 0 y 0 siempre sale Toad."
+short_description = "Pesos de Toad, Baby Bowser y minijuego."
+authors = [ "Grupo de mods MP3" ]
+game_id = "marioparty3"
+minimum_recomp_version = "0.2.18"
+dependencies = []
+optional_dependencies = []
+native_libraries = []
+
+[[manifest.config_options]]
+id = "toad"
+name = "Peso de Toad"
+description = "Toad ofrece cajas con objetos buenos (y a veces raros). Original: 1."
+type = "Number"
+min = 0
+max = 10
+step = 1
+precision = 0
+default = 2
+
+[[manifest.config_options]]
+id = "baby_bowser"
+name = "Peso de Baby Bowser"
+description = "Baby Bowser ofrece cajas con objetos de Bowser. Original: 1."
+type = "Number"
+min = 0
+max = 10
+step = 1
+precision = 0
+default = 1
+
+[[manifest.config_options]]
+id = "minigame"
+name = "Peso del minijuego de objeto"
+description = "El minijuego en el que se gana un objeto. Original: 3. Si los tres pesos son 0, el juego queda como el original."
+type = "Number"
+min = 0
+max = 10
+step = 1
+precision = 0
+default = 2
+
+[inputs]
+elf_path = "build/mod.elf"
+mod_filename = "mp3_item_space"
+func_reference_syms_file = "../../syms/marioparty3.us.syms.toml"
+data_reference_syms_files = [ "../../syms/marioparty3.us.datasyms.toml" ]
+additional_files = []

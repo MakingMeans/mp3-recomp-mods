@@ -1,0 +1,30 @@
+[manifest]
+id = "mp3_short_game"
+version = "0.2.0"
+display_name = "Partida corta (pruebas)"
+description = "Ayuda para probar mods: las partidas nuevas duran los turnos que elijas, desde 1, para llegar rápido a la ceremonia final. Desactívalo para jugar normal."
+short_description = "Prueba: partidas de 1 turno o los que elijas."
+authors = [ "Grupo de mods MP3" ]
+game_id = "marioparty3"
+minimum_recomp_version = "0.2.18"
+dependencies = []
+optional_dependencies = []
+native_libraries = []
+
+[[manifest.config_options]]
+id = "turns"
+name = "Turnos por partida"
+description = "Total de turnos de cada partida nueva. Con menos de 6 no hay evento de los últimos 5 turnos."
+type = "Number"
+min = 1
+max = 50
+step = 1
+precision = 0
+default = 1
+
+[inputs]
+elf_path = "build/mod.elf"
+mod_filename = "mp3_short_game"
+func_reference_syms_file = "../../syms/marioparty3.us.syms.toml"
+data_reference_syms_files = [ "../../syms/marioparty3.us.datasyms.toml" ]
+additional_files = []

@@ -1,0 +1,27 @@
+[manifest]
+id = "mp3_shop_prices"
+version = "0.2.0"
+display_name = "Precios de la tienda"
+description = "Cambia el precio de todos los objetos de las tiendas (y de la tienda por teléfono) a un porcentaje del original: gratis, 25 %, 50 %, 75 %, original, 150 %, 200 % o 300 %. El menú de la tienda muestra el precio nuevo."
+short_description = "Objetos más baratos, más caros o gratis."
+authors = [ "Grupo de mods MP3" ]
+game_id = "marioparty3"
+minimum_recomp_version = "0.2.18"
+dependencies = []
+optional_dependencies = []
+native_libraries = []
+
+[[manifest.config_options]]
+id = "price"
+name = "Precio de los objetos"
+description = "Porcentaje del precio original. Se aplica en las tiendas y en las compras de la computadora."
+type = "Enum"
+options = [ "Gratis", "25 %", "50 %", "75 %", "Original", "150 %", "200 %", "300 %" ]
+default = "50 %"
+
+[inputs]
+elf_path = "build/mod.elf"
+mod_filename = "mp3_shop_prices"
+func_reference_syms_file = "../../syms/marioparty3.us.syms.toml"
+data_reference_syms_files = [ "../../syms/marioparty3.us.datasyms.toml" ]
+additional_files = []

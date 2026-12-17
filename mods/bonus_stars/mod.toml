@@ -1,0 +1,86 @@
+[manifest]
+id = "mp3_bonus_stars"
+version = "0.4.0"
+display_name = "Estrellas bonus modernas"
+description = "Al final de la partida se entregan 2 o 3 estrellas bonus de un pool de 12, como en los Mario Party modernos: Mini-Game, Coin, Happening, Bowser, Unlucky (casillas rojas), Running y Slow (dado), Item (objetos usados), Shopping (monedas gastadas en tiendas), Rich (monedas conseguidas), Champion (minijuegos ganados) y Lucky (al azar). Pueden salir al azar o elegirse de antemano. Con Forzar BONUS no hace falta activar BONUS en las reglas."
+short_description = "2 o 3 estrellas bonus de 12, al azar o elegidas."
+authors = [ "Grupo de mods MP3" ]
+game_id = "marioparty3"
+minimum_recomp_version = "0.2.18"
+dependencies = []
+optional_dependencies = []
+native_libraries = []
+
+[[manifest.config_options]]
+id = "force_bonus"
+name = "Forzar BONUS"
+description = "Sí: las estrellas bonus se entregan aunque la opción BONUS de las reglas esté apagada (también aparecen los bloques ocultos de monedas, como con BONUS)."
+type = "Enum"
+options = [ "No", "Sí" ]
+default = "Sí"
+
+[[manifest.config_options]]
+id = "mode"
+name = "Modo"
+description = "Aleatorio: se sortean del pool. Elegidas: las de Estrella 1, 2 y 3. Clásicas: las 3 del juego original."
+type = "Enum"
+options = [ "Aleatorio", "Elegidas", "Clásicas" ]
+default = "Aleatorio"
+
+[[manifest.config_options]]
+id = "count"
+name = "Cantidad"
+description = "Según turnos: 3 estrellas si la partida tiene al menos los turnos indicados abajo, si no 2."
+type = "Enum"
+options = [ "Según turnos", "Siempre 2", "Siempre 3" ]
+default = "Según turnos"
+
+[[manifest.config_options]]
+id = "turns"
+name = "Turnos para 3 estrellas"
+description = "Con Cantidad en Según turnos, partidas de al menos estos turnos reciben 3 estrellas."
+type = "Number"
+min = 10
+max = 50
+step = 1
+precision = 0
+default = 30
+
+[[manifest.config_options]]
+id = "pool"
+name = "Estrellas del sorteo"
+description = "Todas: las 12. Sin las de memoria: deja fuera Item, Shopping, Rich y Champion, cuyos contadores empiezan de cero si guardas y retomas la partida."
+type = "Enum"
+options = [ "Todas", "Sin las de memoria" ]
+default = "Todas"
+
+[[manifest.config_options]]
+id = "star1"
+name = "Estrella 1 (modo Elegidas)"
+description = "Primera estrella que se entrega en el modo Elegidas."
+type = "Enum"
+options = [ "Mini-Game", "Coin", "Happening", "Bowser", "Unlucky", "Running", "Slow", "Item", "Shopping", "Rich", "Champion", "Lucky" ]
+default = "Mini-Game"
+
+[[manifest.config_options]]
+id = "star2"
+name = "Estrella 2 (modo Elegidas)"
+description = "Segunda estrella que se entrega en el modo Elegidas."
+type = "Enum"
+options = [ "Mini-Game", "Coin", "Happening", "Bowser", "Unlucky", "Running", "Slow", "Item", "Shopping", "Rich", "Champion", "Lucky" ]
+default = "Coin"
+
+[[manifest.config_options]]
+id = "star3"
+name = "Estrella 3 (modo Elegidas)"
+description = "Tercera estrella, solo cuando se entregan 3."
+type = "Enum"
+options = [ "Mini-Game", "Coin", "Happening", "Bowser", "Unlucky", "Running", "Slow", "Item", "Shopping", "Rich", "Champion", "Lucky" ]
+default = "Happening"
+
+[inputs]
+elf_path = "build/mod.elf"
+mod_filename = "mp3_bonus_stars"
+func_reference_syms_file = "../../syms/marioparty3.us.syms.toml"
+data_reference_syms_files = [ "../../syms/marioparty3.us.datasyms.toml" ]
+additional_files = []

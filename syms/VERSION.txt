@@ -1,0 +1,3 @@
+Copiados de n64hub/mario-party-3-recomp, carpeta syms/, versión 0.2.98 (commit e1d553c).
+Son idénticos a los de v0.2.18, v0.2.90 y v0.2.99 (commit 2e0f587, comprobado el 2026-12-16).
+Al actualizar, copia los dos .toml del port y anota aquí la versión.

@@ -1,0 +1,27 @@
+[manifest]
+id = "mp3_minigame_coins"
+version = "0.1.0"
+display_name = "Monedas de minijuegos"
+description = "Multiplica las monedas que se ganan en los minijuegos (x1.5, x2, x3 o x5). Las pérdidas de los minijuegos de batalla no cambian. También cuenta para la Mini-Game Star."
+short_description = "Más monedas por ganar minijuegos."
+authors = [ "Grupo de mods MP3" ]
+game_id = "marioparty3"
+minimum_recomp_version = "0.2.18"
+dependencies = []
+optional_dependencies = []
+native_libraries = []
+
+[[manifest.config_options]]
+id = "multiplier"
+name = "Multiplicador"
+description = "Cuánto se multiplican las monedas ganadas en cada minijuego. Tope: 999 monedas."
+type = "Enum"
+options = [ "x1 (original)", "x1.5", "x2", "x3", "x5" ]
+default = "x2"
+
+[inputs]
+elf_path = "build/mod.elf"
+mod_filename = "mp3_minigame_coins"
+func_reference_syms_file = "../../syms/marioparty3.us.syms.toml"
+data_reference_syms_files = [ "../../syms/marioparty3.us.datasyms.toml" ]
+additional_files = []

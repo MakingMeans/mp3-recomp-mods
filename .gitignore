@@ -1,0 +1,26 @@
+# ROMs y todo lo que salga de ellas
+*.z64
+*.n64
+*.v64
+*.rom
+*.bin
+*.s
+*.dump
+asm/
+assets/
+dumps/
+
+# Compilación
+build/
+*.o
+*.elf
+*.map
+*.nrm
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# CI
+n64recomp/
+dist/

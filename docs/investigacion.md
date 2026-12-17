@@ -1,0 +1,134 @@
+# Notas de investigación
+
+Direcciones y nombres de la versión USA de Mario Party 3 y de los símbolos del port (0.2.98). Todo lo que sigue se
+comprobó en la ROM o en la decompilación salvo lo marcado [sin verificar].
+
+## Estado de la decompilación (2026-12-16)
+
+Regla: revisar esta sección antes de trabajar. Si la decompilación o el port cambiaron, actualizarla y revisar contra
+el código nuevo lo que usan los mods.
+
+- La rama `main` de mariopartyrd/marioparty3 sigue en `00e1059` (23-oct), la que usa el port.
+- Hay pull requests abiertos con mucho avance (el #44, "decomp-week2", del 15-dic): `boardresult` entero en C, casi
+  todo `ovl_81_name` (ventanas de diálogo), `eeprom.c`, `mgresultboard` y gran parte de los tableros 1 a 5. Todo lo
+  que usan los mods de este repo se revisó contra ese PR.
+- Última comprobación (2026-12-16, noche): `main` sigue en `00e1059`; el #44 está en `69f9bae` (16-dic, el merge que
+  trajo `boardresult` en C) y coinciden con él los prototipos, los offsets de `GW_PLAYER`/`GW_SYSTEM` y las copias
+  exactas de `MBCoinChangeCreate`/`MBCoinTakeCreate`. El port 0.2.99 (`2e0f587`) mantiene `syms/`, `lib/marioparty3`
+  y N64Recomp (`81213c1`), y ni su `us.toml` ni sus parches (ni los de `lib/mario-party-engine`) tocan las funciones
+  que enganchan o reemplazan los mods. La 0.2.61 usa el mismo N64Recomp, así que los `.nrm` también le sirven.
+
+## Estrellas bonus (overlay boardresult, 0x4F)
+
+- `func_8010BA98_boardresult` es el proceso del overlay: llama a `func_80105BD8_boardresult` (telón y cañón) y
+  después a `func_80109754_boardresult` (la ceremonia entre nubes). El port engancha esa última para la pantalla
+  ancha; las demás están libres.
+- Dentro de la ceremonia, `GWBoardFlagCheck(0xF)` decide:
+  - activo: llama a `func_80108378_boardresult(arg)`, que entrega las 3 estrellas bonus una tras otra;
+  - apagado: muestra el mensaje 0x1412 ("resultados finales") y sigue.
+- Después, en los dos casos, la ceremonia calcula el puesto de cada jugador con `estrellas * 1000 + monedas`, leyendo
+  `GwPlayer[i].star` y `GwPlayer[i].coin`. Las estrellas que se sumen antes cuentan para el ganador.
+- El flag 0xF lo pone `MBSaveInit` a partir del flag global 0x1B (opción BONUS del menú de reglas [sin verificar]).
+  El mismo flag activa los bloques ocultos de monedas durante el tablero.
+
+### Cómo entrega cada estrella `func_80108378_boardresult`
+
+Para cada categoría (Minigame con `gamePrize`, Coin con `coinPrize`, Happening con `hatenaPrize`):
+
+1. Mensaje de presentación con `func_800EB164_name_81(-1, mensaje)`.
+2. Busca el máximo entre los 4 jugadores (empieza en -100000) y marca a todos los que lo tienen.
+3. Mensaje del ganador según cuántos empataron (tabla de 4 mensajes) con `func_800EB4DC_name_81`, que inserta los
+   nombres de los jugadores.
+4. Si empataron los 4, no da estrella. Si no, `func_80107F84_boardresult(u8 ganadores[4])` mueve la estrella hasta
+   cada ganador y suma 1 a `GwPlayer[i].star` (tope 99).
+
+`func_800EBF2C_name_81(Vec *pos, Vec *destino, Vec *pos, s32 cuadros)` mueve un objeto: el tercer argumento es otra
+vez la posición.
+
+Consecuencia: un premio con el mismo valor para todos se anuncia como empate de 4 y no entrega nada. Para dar solo 2
+estrellas, o estrellas nuevas, lo limpio es un `RECOMP_PATCH` de `func_80108378_boardresult` que reutilice
+`func_800EB164_name_81`, `func_800EB4DC_name_81` y `func_80107F84_boardresult`. El port no engancha ninguna de las
+tres.
+
+### Mensajes (banco 0x14)
+
+| Número | Uso |
+| --- | --- |
+| 0x1402 | Presentación de las estrellas bonus |
+| 0x1403, 0x1408, 0x140D | Presentación de Minigame, Coin y Happening |
+| 0x1404-0x1407 | Ganadores de Minigame: 1, 2, 3 o 4 empatados |
+| 0x1409-0x140C | Ganadores de Coin |
+| 0x140E-0x1411 | Ganadores de Happening |
+| 0x1412 | Paso a los resultados finales |
+
+Formato del texto: `0x0B` abre, `0x0A` salto de línea, `0x11`-`0x14` insertan nombres, `0x82` coma, `0x85` punto,
+`0xC2` exclamación, `0xC3` interrogación, `0xFF` espera al botón. `0x02`, `0x05`, `0x07` y `0x0F`-`0x16` son colores
+y estilo. Las letras son ASCII; el apóstrofo se escribe `\` y el guion `=`.
+
+Las ventanas aceptan un puntero a texto propio en lugar de un número de mensaje (`MAKE_MESSID_PTR` en
+`include/game/window.h` de la decompilación); costume_swap ya lo usa.
+
+## Guardado de la partida a medio tablero
+
+- `func_80050974_main` restaura cada jugador con `func_8004F95C_main`, que pone el jugador a cero y copia campos
+  según la tabla `D_800A1DF8_main` (entradas de 3 bytes: bits, cantidad, offset).
+- Campos de `GW_PLAYER` que se guardan: 0x01-0x04, 0x0A (`coin`, 10 bits), 0x0E (`star`, 7 bits), 0x0F-0x1D, y
+  **todos los contadores de premios**: 0x28 `gamePrize` y 0x2A `coinPrize` (16 bits), 0x2C-0x35 (8 bits cada uno).
+- `unk_36[2]` (0x36-0x37) **no** se guarda.
+- `duelNo` (0x35) se guarda y el modo fiesta no lo usa ni lo pone a cero (`MBSaveInit` no lo toca): es el hueco
+  libre para un contador nuevo de 8 bits.
+
+## Casilla de objeto (overlay shared_board, decompilado)
+
+- `MBMain` (`10C230.c`): `MBRand(5)` elige Toad (0), Baby Bowser (1) o el minijuego de objeto (resto).
+- `func_800F7FE8_shared_board` (`10AD50.c`): Toad o Baby Bowser; `MBRand(10)` y la caja elegida deciden el premio, y
+  se llama a la función de `D_80101AE0_shared_board` (Toad) o `D_80101AF8_shared_board` (Baby Bowser).
+- Premio raro de Toad: `func_800F7D98` → `func_800F7578`, que elige de `D_80101A40_shared_board`.
+- El minijuego de objeto deja el objeto ganado en `GwPlayer.bonusCoin`; `MBMain` lo copia al inventario.
+
+## Minijuegos
+
+- `D_800A6D44_main`: una entrada de 0x14 bytes por minijuego; el byte 0 es el tipo (0 4P, 1 1vs3, 2 2vs2, 3 objeto,
+  4 batalla, 5 duelo). El minijuego actual es `GwSystem.minigame_index` (0x10), contando desde 1.
+- `func_801059A0_mgresultboard` (resultados) suma `gameCoin + bonusCoin` a `gamePrize` solo en 4P, 1vs3 y 2vs2; después
+  suma lo mismo a las monedas de todos los tipos. En los minijuegos de objeto, `bonusCoin` guarda el objeto ganado.
+
+## Casillas azul y roja
+
+- `MBMain` (`10C230.c`, ~línea 2930): azul = 3 monedas, roja = -3, el doble si el flag de tablero 2 (últimos 5
+  turnos) está activo. Llama a `MBCoinChangeCreate(jugador, n)` y luego a `MBCoinTakeCreate(jugador, n)`.
+- La llegada a la casilla dispara `MBMasuEventCall(casilla, 3)` antes del cobro; cada tirada de dado,
+  `MBMasuEventCall(casilla, 9)`.
+
+## Tienda
+
+- Precios en `D_80100F94_shared_board[20]` (por número de objeto, `0xFF` = no se vende). La leen la función de
+  tienda de cada tablero (para cobrar y ver si alcanza) y la de la computadora que decide qué comprar.
+- El menú de la tienda no lee la tabla: el precio está escrito en el texto (bancos 0x3B y 0x3D, líneas
+  `0x0F nombre 0x16 … ')' 'x' NN 0x0D`, con el número en 2 caracteres).
+- Función de tienda por tablero: `MB1Ev_ShopMasu`, `func_8010B1C8_w02`, `func_8010B734_w03`, `func_8010B1FC_w04`,
+  `func_8010AC0C_w05`, `func_8010C9EC_w06`. Cobran con `MBCoinTakeCreate(jugador, -precio)`.
+
+## Mario Party 2
+
+- `SpaceData` (0x24 bytes) es igual en los dos juegos y los contadores de premios están en los mismos offsets.
+- Archivos de casillas: el mismo formato en los dos juegos. Cabecera de 8 bytes (u16 casillas, u16 caminos, u16
+  offset de las casillas = 8, u16 offset de los caminos), 16 bytes por casilla (u16, u16 tipo, x, y, z en float) y
+  después los caminos. El cargador de MP2 (`func_8005485C_5545C`) hace lo mismo que `MBMasuCreate` de MP3.
+- Dónde están (sistema de archivos de datos: MP3 en ROM 0x557E20, MP2 en ROM 0x41DD30):
+
+| Juego | Carpeta:archivo | Contenido |
+| --- | --- | --- |
+| MP3 | 13:23A a 13:23F | Los 6 tableros de fiesta (138 a 154 casillas) |
+| MP3 | 13:240 a 13:247 | Tableros de duelo y otros pequeños |
+| MP2 | 0A:040 a 0A:045 | Los 6 tableros (113 a 182 casillas), cargados por los overlays 0x3E, 0x41, 0x43, 0x45, 0x47 y 0x49 |
+| MP2 | 0A:046 a 0A:050 | Mapas pequeños |
+
+- Western Land es el overlay 0x3E y Space Land el 0x45 (us.toml del port de MP2); el orden de los demás es
+  probablemente Pirate, Horror, Mystery y Bowser Land [sin verificar].
+- Los tipos de casilla no coinciden en uso: los tableros de MP2 usan los tipos 10 y 11, que el enum de MP3 define
+  (SPACE_UNK2 y SPACE_UNK3) pero ningún tablero de MP3 usa; MP3 usa el 15 (Game Guy). Los dos usan muchas casillas
+  tipo 3 (nodos invisibles del camino).
+- El código de cada tablero de MP3 usa casillas por número (por ejemplo `MBMasuGet(0x6C)` en Waluigi's Island), así
+  que cambiar solo el archivo de casillas rompe los eventos. Un tablero de MP2 jugable en MP3 necesita también su
+  escenario y su lógica (estrellas, eventos), y el código de los tableros de MP2 sigue sin decompilar.

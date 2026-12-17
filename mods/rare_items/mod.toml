@@ -1,0 +1,27 @@
+[manifest]
+id = "mp3_rare_items"
+version = "0.1.0"
+display_name = "Objetos raros más probables"
+description = "En la casilla de objeto, cuando Toad ofrece sus cajas, da un objeto raro (Koopa Kard, Barter Box, Lucky Charm o Wacky Watch) con la probabilidad que elijas. Baby Bowser y el minijuego de objeto no cambian."
+short_description = "Toad da objetos raros más a menudo."
+authors = [ "Grupo de mods MP3" ]
+game_id = "marioparty3"
+minimum_recomp_version = "0.2.18"
+dependencies = []
+optional_dependencies = []
+native_libraries = []
+
+[[manifest.config_options]]
+id = "rare_chance"
+name = "Objeto raro forzado (Toad)"
+description = "Probabilidad de que Toad dé un objeto raro sea cual sea la caja. Se suma a la del juego, que es 0 %, 20 % o 30 % según la caja."
+type = "Enum"
+options = [ "Original", "25 %", "50 %", "75 %", "Siempre" ]
+default = "50 %"
+
+[inputs]
+elf_path = "build/mod.elf"
+mod_filename = "mp3_rare_items"
+func_reference_syms_file = "../../syms/marioparty3.us.syms.toml"
+data_reference_syms_files = [ "../../syms/marioparty3.us.datasyms.toml" ]
+additional_files = []
