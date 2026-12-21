@@ -20,6 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Pruebas en el PC
+        run: python3 tests/run.py
+
       - name: Instalar herramientas
         run: |
           sudo apt-get update

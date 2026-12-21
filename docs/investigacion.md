@@ -3,7 +3,7 @@
 Direcciones y nombres de la versión USA de Mario Party 3 y de los símbolos del port (0.2.98). Todo lo que sigue se
 comprobó en la ROM o en la decompilación salvo lo marcado [sin verificar].
 
-## Estado de la decompilación (2026-12-16)
+## Estado de la decompilación (2026-12-21)
 
 Regla: revisar esta sección antes de trabajar. Si la decompilación o el port cambiaron, actualizarla y revisar contra
 el código nuevo lo que usan los mods.
@@ -17,6 +17,12 @@ el código nuevo lo que usan los mods.
   exactas de `MBCoinChangeCreate`/`MBCoinTakeCreate`. El port 0.2.99 (`2e0f587`) mantiene `syms/`, `lib/marioparty3`
   y N64Recomp (`81213c1`), y ni su `us.toml` ni sus parches (ni los de `lib/mario-party-engine`) tocan las funciones
   que enganchan o reemplazan los mods. La 0.2.61 usa el mismo N64Recomp, así que los `.nrm` también le sirven.
+- Comprobación del 2026-12-21: `main` avanzó a `6c8b406` (20-dic, merge del #41). Ese cambio renombra
+  `func_800D8F0C_name_81` → `MBDModelDispOff` y `func_800D8F3C_name_81` → `MBDModelKill` (las usa `bonus_stars`) y
+  declara `func_800EBF2C_name_81` como `Process *(Vec *, Vec *, Vec *, s32)`, igual que el uso del mod. El #44 sigue
+  en `69f9bae`. El port 0.2.119 (`4e937bd`, 21-dic) sigue con `lib/marioparty3` en `00e1059`, los mismos `syms/` y
+  N64Recomp `81213c1`; sus parches nuevos (`netplay.c`, `window_text.c`) no tocan funciones de los mods. Cuando el
+  port actualice `lib/marioparty3`, hay que cambiar esos dos nombres en `bonus_stars` (si no, no compila).
 
 ## Estrellas bonus (overlay boardresult, 0x4F)
 
@@ -65,6 +71,9 @@ Formato del texto: `0x0B` abre, `0x0A` salto de línea, `0x11`-`0x14` insertan n
 `0xC2` exclamación, `0xC3` interrogación, `0xFF` espera al botón. `0x02`, `0x05`, `0x07` y `0x0F`-`0x16` son colores
 y estilo. Las letras son ASCII; el apóstrofo se escribe `\` y el guion `=`.
 
+Ancho de línea: las de la ceremonia original llegan a 29 caracteres y otros diálogos del tablero, a 44 (por ejemplo,
+el banco 0x0C). Los nombres de personaje miden hasta 7 (WALUIGI; mensajes 0x1C00-0x1C07).
+
 Las ventanas aceptan un puntero a texto propio en lugar de un número de mensaje (`MAKE_MESSID_PTR` en
 `include/game/window.h` de la decompilación); costume_swap ya lo usa.
 
@@ -85,13 +94,30 @@ Las ventanas aceptan un puntero a texto propio en lugar de un número de mensaje
   se llama a la función de `D_80101AE0_shared_board` (Toad) o `D_80101AF8_shared_board` (Baby Bowser).
 - Premio raro de Toad: `func_800F7D98` → `func_800F7578`, que elige de `D_80101A40_shared_board`.
 - El minijuego de objeto deja el objeto ganado en `GwPlayer.bonusCoin`; `MBMain` lo copia al inventario.
+- Los bloques ocultos (monedas, estrella y objeto) solo se colocan en casillas azules: `MBMasuKakusiBlockGet` pide
+  `MBMasuBlockGet(1 << SPACE_BLUE, …)` y la tabla `D_80101468_shared_board` (máscara por tipo de casilla, en la ROM)
+  solo da el bit 1 << 1 al tipo azul. Nunca coinciden con una casilla de objeto.
 
 ## Minijuegos
 
-- `D_800A6D44_main`: una entrada de 0x14 bytes por minijuego; el byte 0 es el tipo (0 4P, 1 1vs3, 2 2vs2, 3 objeto,
-  4 batalla, 5 duelo). El minijuego actual es `GwSystem.minigame_index` (0x10), contando desde 1.
-- `func_801059A0_mgresultboard` (resultados) suma `gameCoin + bonusCoin` a `gamePrize` solo en 4P, 1vs3 y 2vs2; después
-  suma lo mismo a las monedas de todos los tipos. En los minijuegos de objeto, `bonusCoin` guarda el objeto ganado.
+- `D_800A6D44_main`: una entrada de 0x14 bytes por minijuego; el byte 0 es el tipo. Según la tabla de la ROM: 0 4P,
+  1 1vs3, 2 2vs2, 3 batalla (Locked Out, Merry-Go-Chomp), 4 duelo, 5 objeto (Hey, Batter, Batter!), 6 Game Guy. El
+  enum `MINIGAME_TYPE` de la decompilación llama `MINIGAME_ITEM` al 3 y `MINIGAME_BATTLE` al 4: a partir del 3 está
+  mal. El minijuego actual es `GwSystem.minigame_index` (0x10), contando desde 1.
+- Pantalla de resultados según el tipo (`func_801061EC_inst`, `inst/4DEB60.c`): 0-2 → `mgresultboard` (overlay
+  0x71), 3 → `mgresultbattle` (0x74), 4 → `mgresultduel` (0x73) solo en el modo duelo, 6 → `mgresultdealer` (0x72).
+  El 5 (objeto) no tiene pantalla de resultados.
+- `func_801059A0_mgresultboard` suma `gameCoin + bonusCoin` a `gamePrize`; después muestra ese total y lo paga a cada
+  jugador si es mayor que 0 (tope 999).
+- El premio de ganar (10 monedas) va en `bonusCoin` (`bonusCoin = 10` o `+= 10` en los minijuegos decompilados) y
+  las monedas recogidas durante el juego en `gameCoin`. En la mayoría de los 4P, 1vs3 y 2vs2 los ganadores acaban
+  con `gameCoin = 0` y `bonusCoin = 10`. La pantalla de resultados marca como ganadores a los que tienen
+  `bonusCoin >= 10` (`4E6DC0.c`, ~línea 330).
+- `mgresultbattle` reparte el bote en `gameCoin` (`func_801060A4_mgresultbattle`), lo suma directamente a `coin` y
+  llama a `MBPlayerCoinAdd(jugador, 0)`. En batalla, `bonusCoin` guarda el puesto. Si los 4 tienen `bonusCoin == 3`,
+  `func_801059A0_mgresultbattle` sale antes de repartir.
+- El duelo (en el modo fiesta) y Game Guy cobran en el tablero con `MBCoinTakeCreateSound` (`MBKettouResultExec` y
+  `10C230.c` ~línea 2087), que siempre acaba en `MBPlayerCoinAdd`.
 
 ## Casillas azul y roja
 

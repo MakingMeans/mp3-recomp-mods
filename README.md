@@ -56,6 +56,20 @@ Windows (PowerShell, con LLVM en el PATH):
 Los `.nrm` quedan en `mods/<nombre>/build/`. GitHub Actions compila todos los mods en cada cambio y, al publicar una
 etiqueta `vX.Y.Z`, crea una Release con los `.nrm`.
 
+## Probar
+
+`tests/` tiene pruebas que compilan el código de cada mod para el PC, con gcc (o el compilador de `CC`), y lo
+ejecutan contra una copia falsa de la memoria del juego. Las llamadas siguen el orden que tienen en el juego según la
+decompilación. No hacen falta el juego, la ROM ni LLVM:
+
+```
+python tests/run.py                   # todos los mods
+python tests/run.py bonus_stars       # uno solo
+```
+
+Comprueban la lógica de cada mod: cuánto se cobra o se paga, qué estrella gana quién, si la ceremonia sigue los pasos
+de la original y si los textos propios caben. No ven lo que pasa en pantalla ni el juego real: eso se prueba jugando.
+
 ## Estructura
 
 ```
@@ -63,6 +77,7 @@ mods/<nombre>/          un mod: mod.toml (manifiesto y opciones), src/ y README.
 include/                modding.h y mp3.h (tipos y utilidades compartidas)
 mod.ld                  script de enlazado común a todos los mods
 syms/                   símbolos del port (nombres de funciones y datos del juego)
+tests/                  pruebas en el PC de la lógica de los mods (run.py las compila y ejecuta)
 tools/                  build.ps1 y scripts de investigación que trabajan con tu propia ROM
 docs/investigacion.md   lo que sabemos del juego: direcciones, funciones y formatos
 ```

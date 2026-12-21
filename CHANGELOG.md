@@ -1,5 +1,18 @@
 # Cambios
 
+## Sin publicar
+
+- **Monedas de minijuegos** (0.1.1): ahora multiplica también el premio por ganar. Antes solo multiplicaba las
+  monedas recogidas (`gameCoin`), y en la mayoría de minijuegos el ganador seguía cobrando 10 (el premio va en
+  `bonusCoin`).
+- **Estrellas bonus** (0.4.1): Champion cuenta como ganadores a los que el juego marca así (`bonusCoin >= 10`). Antes
+  contaba a quien más monedas recogía, y en los minijuegos sin monedas que recoger no ganaba nadie. Rich cuenta
+  también lo ganado en las batallas: su pantalla de resultados suma las monedas sin pasar por `MBPlayerCoinAdd`, y
+  aunque la 0.4.0 decía contarlas, no lo hacía.
+- Pruebas en el PC (`python tests/run.py`) de la lógica de los 7 mods.
+- Corregidos los tipos de minijuego en el código y las notas: según la tabla de la ROM, 3 es batalla, 4 duelo y 5
+  objeto (la decompilación los nombra mal). No cambia lo que hacen los mods.
+
 ## 0.4.0 (2026-12-16)
 
 - Nuevo: **Monedas de minijuegos** (`minigame_coins`), multiplicador de las monedas ganadas en minijuegos.

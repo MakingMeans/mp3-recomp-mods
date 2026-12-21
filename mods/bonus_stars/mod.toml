@@ -1,6 +1,6 @@
 [manifest]
 id = "mp3_bonus_stars"
-version = "0.4.0"
+version = "0.4.1"
 display_name = "Estrellas bonus modernas"
 description = "Al final de la partida se entregan 2 o 3 estrellas bonus de un pool de 12, como en los Mario Party modernos: Mini-Game, Coin, Happening, Bowser, Unlucky (casillas rojas), Running y Slow (dado), Item (objetos usados), Shopping (monedas gastadas en tiendas), Rich (monedas conseguidas), Champion (minijuegos ganados) y Lucky (al azar). Pueden salir al azar o elegirse de antemano. Con Forzar BONUS no hace falta activar BONUS en las reglas."
 short_description = "2 o 3 estrellas bonus de 12, al azar o elegidas."

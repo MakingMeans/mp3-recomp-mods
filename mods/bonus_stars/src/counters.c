@@ -8,10 +8,11 @@
 // - Compras (Shopping): cada tablero tiene su función de tienda (encontradas en la ROM porque leen la tabla de
 //   precios D_80100F94) y cobra con MBCoinTakeCreate(jugador, -precio), que llama a MBCoinTakeCreateSound.
 //   Mientras corre la tienda, el primer cobro negativo cuenta como compra.
-// - Monedas ganadas (Rich): toda ganancia en el tablero pasa por MBPlayerCoinAdd (la animación suma de una en una).
-//   Las de minijuegos las suma el juego directamente, así que se cuentan en la pantalla de resultados.
-// - Minijuegos ganados (Champion): en la pantalla de resultados de cada minijuego gana quien más monedas sacó en él
-//   (gameCoin), si sacó alguna.
+// - Monedas ganadas (Rich): toda ganancia en el tablero pasa por MBPlayerCoinAdd (la animación suma de una en una);
+//   también lo que se gana en duelos y con Game Guy, que se cobra en el tablero. Las de los minijuegos 4P, 1vs3, 2vs2
+//   y de batalla las suma el juego directamente, así que se cuentan en sus pantallas de resultados.
+// - Minijuegos ganados (Champion): esa misma pantalla marca como ganadores a los que tienen bonusCoin >= 10 (el
+//   premio por ganar); cada uno suma una victoria.
 //
 // Los cuatro últimos solo viven en memoria: al retomar una partida guardada empiezan de cero.
 
@@ -145,36 +146,43 @@ RECOMP_HOOK("MBPlayerCoinAdd") void bonus_on_coin_add(s32 playerNo, s32 amount) 
 }
 
 // ---- Minijuegos: monedas ganadas (Rich) y victorias (Champion) ----
-// Se cuentan al salir de func_801059A0_mgresultboard: ahí GwPlayer.gameCoin y bonusCoin ya tienen lo ganado en el
-// minijuego (también si otro mod, como minigame_coins, lo multiplicó al entrar) y el juego aún no lo sumó a las
-// monedas. Los minijuegos de objeto no cuentan: en ellos bonusCoin guarda el objeto ganado.
+// Se cuentan al salir de func_801059A0_mgresultboard, la pantalla de resultados de los minijuegos 4P, 1vs3 y 2vs2
+// (los de batalla, duelo, objeto y Game Guy tienen otra o ninguna). Ahí GwPlayer.gameCoin (monedas recogidas) y
+// bonusCoin (premio por ganar, 10) ya tienen lo ganado en el minijuego, también si otro mod como minigame_coins lo
+// multiplicó al entrar, y el juego aún no lo sumó a las monedas.
 #define MG_TABLE_STRIDE 0x14  // MinigameTable: el tipo está en el byte 0
-#define MINIGAME_ITEM 3
+#define MG_TYPE_2V2 2  // tipos en la ROM: 0 4P, 1 1vs3, 2 2vs2, 3 batalla, 4 duelo, 5 objeto, 6 Game Guy
+#define WIN_PRIZE 10   // la pantalla marca como ganador a quien tiene bonusCoin >= 10
 extern u8 D_800A6D44_main[];
 
 RECOMP_HOOK_RETURN("func_801059A0_mgresultboard") void bonus_on_minigame_results(void) {
     s32 i;
-    s32 best = 0;
     s32 index = (s8)GwSystem[SYS_MINIGAME_INDEX];
 
-    if (index <= 0 || D_800A6D44_main[(index - 1) * MG_TABLE_STRIDE] == MINIGAME_ITEM) {
+    if (index <= 0 || D_800A6D44_main[(index - 1) * MG_TABLE_STRIDE] > MG_TYPE_2V2) {
         return;
     }
     for (i = 0; i < PLAYERS; i++) {
-        s32 won = *(s16 *)(PLAYER(i) + PL_GAME_COIN) + *(s16 *)(PLAYER(i) + PL_BONUS_COIN);
+        s32 bonus = *(s16 *)(PLAYER(i) + PL_BONUS_COIN);
+        s32 won = *(s16 *)(PLAYER(i) + PL_GAME_COIN) + bonus;
         if (won > 0) {
             coinsGained[i] += won;
         }
-        if (*(s16 *)(PLAYER(i) + PL_GAME_COIN) > best) {
-            best = *(s16 *)(PLAYER(i) + PL_GAME_COIN);
+        if (bonus >= WIN_PRIZE) {
+            mgWins[i]++;
         }
     }
-    if (best <= 0) {
-        return;
-    }
+}
+
+// Batallas: su pantalla de resultados (mgresultbattle) reparte el bote en gameCoin con func_801060A4_mgresultbattle
+// y después lo suma directamente a las monedas; solo llama a MBPlayerCoinAdd(jugador, 0). Se cuenta al volver del
+// reparto. Si los 4 empatan, el juego no llega a repartir.
+RECOMP_HOOK_RETURN("func_801060A4_mgresultbattle") void bonus_on_battle_split(void) {
+    s32 i;
     for (i = 0; i < PLAYERS; i++) {
-        if (*(s16 *)(PLAYER(i) + PL_GAME_COIN) == best) {
-            mgWins[i]++;
+        s32 won = *(s16 *)(PLAYER(i) + PL_GAME_COIN);
+        if (won > 0) {
+            coinsGained[i] += won;
         }
     }
 }

@@ -58,10 +58,11 @@ Una estrella repetida en el modo Elegidas se entrega una sola vez.
 - Shopping: hooks a la función de tienda de cada tablero (`MB1Ev_ShopMasu`, `func_8010B1C8_w02`,
   `func_8010B734_w03`, `func_8010B1FC_w04`, `func_8010AC0C_w05`, `func_8010C9EC_w06`, encontradas porque leen la
   tabla de precios) y al cobro que hacen dentro (`MBCoinTakeCreate(jugador, -precio)`, enganchado en `MBCoinTakeCreateSound`).
-- Rich: suma lo positivo de `MBPlayerCoinAdd` (tablero) y lo ganado en cada minijuego, contado al salir de
-  `func_801059A0_mgresultboard` (sin los minijuegos de objeto).
-- Champion: en los resultados de cada minijuego (al salir de `func_801059A0_mgresultboard`) gana quien más monedas
-  sacó, si sacó alguna. Los minijuegos de objeto no cuentan.
+- Rich: suma lo positivo de `MBPlayerCoinAdd` (tablero, también duelos y Game Guy, que se cobran ahí), lo ganado en
+  los minijuegos 4P, 1vs3 y 2vs2 (`gameCoin + bonusCoin`, al salir de `func_801059A0_mgresultboard`) y lo ganado en
+  las batallas (`gameCoin` al salir de `func_801060A4_mgresultbattle`, que reparte el bote).
+- Champion: en esa misma pantalla, cada jugador con `bonusCoin >= 10` (el premio por ganar, con el que el juego marca
+  a los ganadores) suma una victoria. Batalla, duelo, objeto y Game Guy tienen otra pantalla o ninguna y no cuentan.
 
 ## Probar
 
