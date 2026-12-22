@@ -15,7 +15,7 @@ Hechos por diversión, para jugar en familia y sin fines de lucro. Cada mod vive
 | [Casilla de objeto configurable](mods/item_space) | `mp3_item_space.nrm` | Pesos de Toad, Baby Bowser y minijuego en la casilla de objeto | 0.2, sin probar en juego |
 | [Precios de la tienda](mods/shop_prices) | `mp3_shop_prices.nrm` | Objetos gratis, más baratos o más caros (también en el menú) | 0.2, sin probar en juego |
 | [Monedas de casillas azul y roja](mods/space_coins) | `mp3_space_coins.nrm` | Cuántas monedas da la azul y quita la roja | 0.2, sin probar en juego |
-| [Monedas de minijuegos](mods/minigame_coins) | `mp3_minigame_coins.nrm` | Multiplica las monedas ganadas en minijuegos | 0.1, sin probar en juego |
+| [Monedas de minijuegos](mods/minigame_coins) | `mp3_minigame_coins.nrm` | Premio por puesto (10 / 3 / 2 / 0) y multiplicador de lo ganado en minijuegos | 0.2, sin probar en juego |
 | [Partida corta (pruebas)](mods/short_game) | `mp3_short_game.nrm` | Partidas nuevas de 1 turno o los que elijas, para probar rápido | 0.2, sin probar en juego |
 
 Todos se pueden activar a la vez.

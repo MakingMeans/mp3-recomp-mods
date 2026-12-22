@@ -1,15 +1,23 @@
 [manifest]
 id = "mp3_minigame_coins"
-version = "0.1.1"
+version = "0.2.0"
 display_name = "Monedas de minijuegos"
-description = "Multiplica lo que se gana en los minijuegos de 4 jugadores, 1 contra 3 y 2 contra 2 (x1.5, x2, x3 o x5): las monedas recogidas y el premio por ganar. También cuenta para la Mini-Game Star. Batalla, duelo y Game Guy no cambian."
-short_description = "Más monedas por ganar minijuegos."
+description = "En los minijuegos de 4 jugadores paga por puesto: 1.º 10, 2.º 3, 3.º 2 y 4.º 0 monedas (Parasol Plummet, sin ganador, no cambia). Además multiplica lo que se gana en los de 4 jugadores, 1 contra 3 y 2 contra 2 (x1.5, x2, x3 o x5): las monedas recogidas y los premios. También cuenta para la Mini-Game Star. Batalla, duelo y Game Guy no cambian."
+short_description = "Premio por puesto y más monedas en los minijuegos."
 authors = [ "Grupo de mods MP3" ]
 game_id = "marioparty3"
 minimum_recomp_version = "0.2.18"
 dependencies = []
 optional_dependencies = []
 native_libraries = []
+
+[[manifest.config_options]]
+id = "places"
+name = "Premio por puesto"
+description = "En los minijuegos de 4 jugadores, 2.º y 3.º también cobran: 1.º 10, 2.º 3, 3.º 2 y 4.º 0 monedas. Los empatados comparten el mejor puesto. Se aplica antes del multiplicador."
+type = "Enum"
+options = [ "No (solo el ganador)", "Sí: 10 / 3 / 2 / 0" ]
+default = "Sí: 10 / 3 / 2 / 0"
 
 [[manifest.config_options]]
 id = "multiplier"

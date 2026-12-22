@@ -7,6 +7,9 @@
 #ifndef MP3_TEST_HOST_H
 #define MP3_TEST_HOST_H
 
+// Para el código de los mods que distingue el PC (por ejemplo, qué punteros son válidos).
+#define MP3_HOST_TEST 1
+
 // El modding.h de verdad queda vacío por su guarda.
 #define __MODDING_H__
 #define EXTERNC

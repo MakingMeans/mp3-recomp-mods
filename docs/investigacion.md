@@ -119,6 +119,46 @@ Las ventanas aceptan un puntero a texto propio en lugar de un número de mensaje
 - El duelo (en el modo fiesta) y Game Guy cobran en el tablero con `MBCoinTakeCreateSound` (`MBKettouResultExec` y
   `10C230.c` ~línea 2087), que siempre acaba en `MBPlayerCoinAdd`.
 
+### Puesto en los minijuegos de 4 jugadores (`minigame_coins`, `readers.c`)
+
+El juego solo marca a los ganadores (`bonusCoin = 10` o `+= 10`); el puesto de los demás no se guarda en ningún
+sitio común. Cada minijuego lleva su propia cuenta en la memoria de su overlay, que ya no está cuando abre
+`mgresultboard`. Lo que sigue sale de la decompilación (PR #44) y del asm de cada overlay; los minijuegos salen todos
+con `omOvlReturnEx(1)` y todos los cambios de overlay pasan por `omOvlGotoEx`, a cuya entrada `omovl` (0x800CE200)
+sigue siendo el minijuego. Los objetos son `omObjData` (`include/obj.h`): posición en +0x18, `work[0]` en +0x4C y
+datos propios en +0x5C. `D_800EC598_minigame` son los objetos de los jugadores del minijuego. Las "funciones de
+cada fotograma" son la función (`obj->func`, +0x14) del objeto que dirige el minijuego, salvo donde se dice.
+
+| Minijuego (overlay) | Ganador | Orden de los demás | Confianza |
+| --- | --- | --- | --- |
+| Treadmill Grill (0x15) | el único que queda (`D_8010B054`) | `D_8010AF84[jugador]` = 1 al caer; orden apuntado en `func_801062DC` | confirmado (causa de la caída inferida) |
+| Toadstool Titan (0x16) | el que aplasta a los otros 3 | `D_8010F616[grupo]` pasa de 0 a contar al ser aplastado; jugador en el byte 1 de `D_8010F528[grupo]` (0x10); orden en `func_801060AC` | confirmado |
+| Aces High (0x17) | el único con más vida | `*D_8010DE68` (4 aviones): datos +0 estado (4-6 derribado), +2 jugador, +0x26 vida; orden de derribo en `func_80105E84` | confirmado |
+| Bounce 'n' Trounce (0x18) | el único que queda (`D_8010AEBE`) | `*D_8010AEDC`: datos +0 jugador, +2 estado (2 cayendo, 3 fuera); orden en `func_80105CBC` | confirmado |
+| Ice Rink Risk (0x19) | todos los que siguen | `D_801085FC[jugador]` = 1 en juego, 0 al chocar; orden en `func_80106198` | confirmado |
+| Chip Shot Challenge (0x1B) | el más cerca del hoyo (por la parte entera; si dos coinciden, nadie) | `D_8010A8F0[jugador]` = distancia (f32), 10000 si se salió | confirmado |
+| Parasol Plummet (0x1C) | ninguno: paga las monedas recogidas (`gameCoin`, `func_80106E14`); el mod lo deja como el original (decisión del usuario, 2026-12-21) | `gameCoin` | confirmado |
+| Messy Memory (0x1D) | el que más acierta, con 4 o más | `D_80115D76[jugador]` = aciertos; `D_80111630` el orden del juego | confirmado |
+| Picture Imperfect (0x1E) | el que más puntos tiene | objeto i de `D_800EC598`: datos +0x59 jugador, +0x158 puntero al marcador, puntos en +4 (s8) | confirmado |
+| Mario's Puzzle Party (0x1F) | más puntos al llegar al objetivo, o el último con tablero | `D_80116128[jugador]` puntos, `D_80116168[jugador]` = 1 tablero lleno; los tableros son procesos (`omAddPrcObj`), orden en la entrada de `func_80105E88` | confirmado (objetivo inferido) |
+| The Beat Goes On (0x20) | el último que no falla | `D_800EC598`: `work[0]` 5 al fallar, 10 fuera; jugador en datos +0x59; orden en `func_80106358` | confirmado |
+| M.P.I.Q. (0x21) | el primero en acertar 3 | `D_8010C9C8[jugador]` = aciertos | confirmado |
+| Curtain Call (0x22) | todos los que no fallan en 3 rondas | `D_8010B534` (bloques de 0x84): +0 objeto (`work[0]` = jugador), +4 fuera; `func_8010982C` los cuenta al acabar cada ronda (`D_8010CEFE`, 0-2) | confirmado |
+| Water Whirled (0x23) | el primero en dar 5 vueltas | `D_8010A190[jugador]`: valor por puesto que calcula `func_80106A58` cada fotograma (más alto = mejor) | confirmado |
+| Fridged Bridges (0x24) | el que llega a la meta del centro (al azar si llegan varios) | `*D_8010DA64` (4 objetos): datos +0 estado (2 cayendo, 3 agua), +2 jugador, +6 llegó; caída apuntada en `func_80105F34` | confirmado (meta en el centro inferida) |
+| Awful Tower (0x25) | el que llega arriba (`D_8010D3FC`, lado) | `D_8010CBFC[lado]` plataforma (−1 en el aire), `D_8010D3A8[lado]` objeto, `D_8010D3CC[jugador]` lado; última plataforma apuntada en `func_80108E8C` (por jugador) | confirmado (orden por plataforma inferido) |
+| Cheep Cheep Chase (0x26) | uno de los que cruzan la meta | `*D_8010E364` (bloques de 0x28): byte +1 = 4 al ser atrapado; `func_8010C440` (cada fotograma, los 4) | confirmado (dirección de la carrera inferida) |
+| Pipe Cleaners (0x27) | el de más puntos | `D_8010AB30` (bloques de 0x38): +4 objeto (`work[0]` = jugador), +8 puntos | confirmado |
+| Snowball Summit (0x28) | el único que queda | `D_8010F9B8` (bloques de 0x9C): +0 estado (90 caído), +0x78 objeto; orden en `func_8010D86C` (llamada desde el objeto que dirige) | confirmado |
+| Rockin' Raceway (0x2C) | el primero en la meta | `D_80111AF0[puesto]` = jugador (`func_8010803C`, cada fotograma) | confirmado |
+
+- Sin ganador (empate arriba o se acaba el tiempo) el juego no paga a nadie: Chip Shot si dos empatan, Messy Memory
+  con menos de 4 aciertos, M.P.I.Q. sin un único mejor, Aces High con la vida empatada, Treadmill Grill, Bounce,
+  Snowball Summit o Toadstool Titan con 2 o más en pie al acabar, Picture Imperfect con todos a 0, Water Whirled,
+  Fridged Bridges, Awful Tower y Rockin' Raceway por tiempo, Cheep Cheep Chase si atrapa a los 4, Puzzle Party si
+  se llenan todos.
+- Ninguno de los 20 resta monedas. Recogen monedas (`gameCoin`) Parasol Plummet y Awful Tower (`func_80106C44`).
+
 ## Casillas azul y roja
 
 - `MBMain` (`10C230.c`, ~línea 2930): azul = 3 monedas, roja = -3, el doble si el flag de tablero 2 (últimos 5
