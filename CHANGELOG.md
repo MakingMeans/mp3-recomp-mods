@@ -2,9 +2,12 @@
 
 ## Sin publicar
 
+- `tools/texturas.py`: skins con texture packs de RT64 (`.rtz`). Activa el modo desarrollador, convierte el volcado
+  del inspector a PNG con un índice, recolorea y empaqueta. Guía en `docs/texturas.md`.
 - **Monedas de minijuegos** (0.2.0): nuevo premio por puesto en los minijuegos de 4 jugadores (1.º 10, 2.º 3,
-  3.º 2, 4.º 0; activado de serie; Parasol Plummet, sin ganador, no cambia). El puesto sale de la cuenta de cada minijuego (puntos, distancia, carrera u orden
-  de eliminación), que el mod lee antes de que se borre. Va antes del multiplicador.
+  3.º 2, 4.º 0; activado de serie; Parasol Plummet, sin ganador, no cambia). El puesto sale de la cuenta de cada
+  minijuego (puntos, distancia, carrera u orden de eliminación), que el mod lee antes de que se borre. Va antes del
+  multiplicador.
 - **Monedas de minijuegos** (0.1.1): ahora multiplica también el premio por ganar. Antes solo multiplicaba las
   monedas recogidas (`gameCoin`), y en la mayoría de minijuegos el ganador seguía cobrando 10 (el premio va en
   `bonusCoin`).

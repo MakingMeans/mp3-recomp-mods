@@ -23,6 +23,14 @@ el código nuevo lo que usan los mods.
   en `69f9bae`. El port 0.2.119 (`4e937bd`, 21-dic) sigue con `lib/marioparty3` en `00e1059`, los mismos `syms/` y
   N64Recomp `81213c1`; sus parches nuevos (`netplay.c`, `window_text.c`) no tocan funciones de los mods. Cuando el
   port actualice `lib/marioparty3`, hay que cambiar esos dos nombres en `bonus_stars` (si no, no compila).
+- Comprobación del 2026-12-22 (auditoría): `main` sigue en `6c8b406` y el #44 en `69f9bae`. El port 0.2.121
+  (`5426f99`) solo trae arreglos de panorámica y de dibujo (Spotlight Swim, Silly Screws, Log Jam, casillas del
+  tablero): mismos `syms/`, `lib/marioparty3` en `00e1059`; sus parches nuevos (`silly_screws.c`, las `m255_*`) y el
+  hook de `func_800579E4_main` no tocan ninguna de las 39 funciones que enganchan o reemplazan los mods. Solo
+  `omOvlGotoEx` lleva también hook del port, y los dos conviven.
+- Los mods pueden llamar a sus propias funciones por puntero (la tabla de lectores de `minigame_coins`): el runtime
+  registra cada función del mod en la tabla de búsqueda al cargarlo (`add_loaded_function`, `librecomp/src/mods.cpp`
+  ~línea 2437, N64ModernRuntime `cdf5abb`) y reubica los punteros de sus datos (R_MIPS_32, ~línea 2269).
 
 ## Estrellas bonus (overlay boardresult, 0x4F)
 

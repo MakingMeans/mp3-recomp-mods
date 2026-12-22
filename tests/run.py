@@ -54,11 +54,23 @@ def main():
         print(result.stdout + result.stderr, end="", flush=True)
         if result.returncode != 0:
             failed.append(mod)
+    # Herramientas en Python (tests/test_<herramienta>.py).
+    scripts = sorted(glob.glob("tests/test_*.py"))
+    if wanted:
+        scripts = [t for t in scripts if os.path.basename(t)[5:-3] in wanted]
+    for script in scripts:
+        name = os.path.basename(script)[5:-3]
+        print("== %s (tools)" % name, flush=True)
+        result = subprocess.run([sys.executable, script], capture_output=True,
+                                text=True, encoding="utf-8", errors="replace")
+        print(result.stdout + result.stderr, end="", flush=True)
+        if result.returncode != 0:
+            failed.append(name)
     print()
     if failed:
         print("Con fallos: " + ", ".join(failed))
         return 1
-    print("Todas las pruebas pasan (%d mods)." % len(tests))
+    print("Todas las pruebas pasan (%d mods, %d de herramientas)." % (len(tests), len(scripts)))
     return 0
 
 

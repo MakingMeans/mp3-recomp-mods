@@ -80,6 +80,7 @@ syms/                   símbolos del port (nombres de funciones y datos del jue
 tests/                  pruebas en el PC de la lógica de los mods (run.py las compila y ejecuta)
 tools/                  build.ps1 y scripts de investigación que trabajan con tu propia ROM
 docs/investigacion.md   lo que sabemos del juego: direcciones, funciones y formatos
+docs/texturas.md        cómo hacer skins con texture packs (.rtz)
 ```
 
 ## Contribuir
@@ -94,6 +95,8 @@ Funcionan con tu propia ROM, en tu PC, y no escriben nada dentro del repo:
 - `anotar_asm.py`: pone nombres de funciones y datos a un desensamblado de `llvm-objdump`.
 - `mp3_msg.py`: muestra los mensajes de un banco de texto, con los códigos de control entre llaves.
 - `resumen_asm.py`: resume el asm que genera la decompilación (`make setup`).
+- `texturas.py`: skins con texture packs de RT64. Convierte a PNG el volcado de texturas del juego, recolorea y
+  empaqueta el `.rtz` (guía en [docs/texturas.md](docs/texturas.md)).
 
 ## Créditos y licencia
 
