@@ -52,9 +52,9 @@ Una estrella repetida en el modo Elegidas se entrega una sola vez.
   tirada en `mbWalkNum`) suma la tirada al jugador del turno. El total se guarda dividido entre 2 en `duelNo`
   (`GW_PLAYER+0x35`), que el modo fiesta no usa y la partida guardada sí conserva. Se pone a cero en partida nueva
   (hook a `MBSaveInit_0010C9A4`, que corre una vez al abrir la partida).
-
-- Item: compara el bit 0 de `GwSystem.cur_player_used_item` antes y después de `MBItemSelExec`; el juego solo lo
-  deja puesto si el objeto se usó.
+- Item: en la tirada de dado mira el bit 0 de `GwSystem.cur_player_used_item`, que el juego apaga al empezar el turno
+  y solo deja puesto si el objeto se usó. Cuenta uno por turno. No sirve mirarlo al salir de `MBItemSelExec`: con los
+  objetos que cambian de pantalla (guante de duelo, lámparas, amuleto de la suerte...) esa función no vuelve.
 - Shopping: hooks a la función de tienda de cada tablero (`MB1Ev_ShopMasu`, `func_8010B1C8_w02`,
   `func_8010B734_w03`, `func_8010B1FC_w04`, `func_8010AC0C_w05`, `func_8010C9EC_w06`, encontradas porque leen la
   tabla de precios) y al cobro que hacen dentro (`MBCoinTakeCreate(jugador, -precio)`, enganchado en `MBCoinTakeCreateSound`).

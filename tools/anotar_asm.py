@@ -12,6 +12,10 @@ SEC = re.compile(r'^name = "([^"]*)"')
 FUNC = re.compile(r'\{ name = "([^"]+)", vram = (0x[0-9A-Fa-f]+), size = (0x[0-9A-Fa-f]+)')
 DATA = re.compile(r'\{ name = "([^"]+)", vram = (0x[0-9A-Fa-f]+)')
 LINE = re.compile(r'^([0-9a-f]{8}):\s+(\S+)\s*(.*)$')
+INDEXED = "  # (índice)"
+STORES = {"sb", "sh", "sw", "sd", "swl", "swr", "sc", "swc1", "sdc1", "swc2", "sdc2"}
+# s0-s7, gp y fp: una función llamada los devuelve como estaban.
+SAVED = {"$%d" % r for r in (*range(16, 24), 28, 30)} | {"$s%d" % r for r in range(9)} | {"$gp", "$fp"}
 
 
 def load(path, rx, sections):
@@ -32,23 +36,19 @@ def load(path, rx, sections):
 def main():
     dump, syms, datasyms, ovl = sys.argv[1:5]
     extra = sys.argv[5:]
-    secs = {".main", "." + ovl, ".text", ".data", ".bss", ".rodata", ""}
     funcs = load(syms, FUNC, {".main", "." + ovl} | {"." + e for e in extra})
-    data = load(datasyms, DATA, {".main", "." + ovl, ".main.data", ".main.bss", ".main.rodata",
-                                 "." + ovl + ".data", "." + ovl + ".rodata", "." + ovl + ".bss"})
-    # Algunas versiones nombran las secciones de datos distinto: acepta cualquier sección que contenga el nombre.
-    if True:
-        data = {}
-        cur = None
-        for line in open(datasyms):
-            m = SEC.match(line)
-            if m:
-                cur = m.group(1)
-                continue
-            if cur is not None and ("main" in cur or ovl in cur or any(e in cur for e in extra)):
-                m = DATA.search(line)
-                if m and "NON_MATCHING" not in m.group(1):
-                    data[int(m.group(2), 16)] = (m.group(1), 0)
+    # Las secciones de datos llevan sufijos (.data, .bss...) según la versión: vale cualquiera que contenga el nombre.
+    data = {}
+    cur = None
+    for line in open(datasyms):
+        m = SEC.match(line)
+        if m:
+            cur = m.group(1)
+            continue
+        if cur is not None and ("main" in cur or ovl in cur or any(e in cur for e in extra)):
+            m = DATA.search(line)
+            if m and "NON_MATCHING" not in m.group(1):
+                data[int(m.group(2), 16)] = (m.group(1), 0)
     allsym = dict(data)
     allsym.update({k: (v[0], v[1]) for k, v in funcs.items()})
     keys = sorted(allsym)
@@ -65,7 +65,8 @@ def main():
         return n if off == 0 else "%s+0x%X" % (n, off)
 
     ovl_funcs = load(syms, FUNC, {"." + ovl})
-    hi = {}
+    hi = {}  # registro -> parte alta de la dirección que lleva
+    jump = ""  # salto cuyo delay slot es la instrucción actual
     for raw in open(dump):
         m = LINE.match(raw.strip())
         if not m:
@@ -86,12 +87,11 @@ def main():
                 args = nm
         elif op in ("addu", "add") and len(a) == 3 and (a[1] in hi or a[2] in hi):
             hi[a[0]] = hi[a[1]] if a[1] in hi else hi[a[2]]
-            note = "  # (índice)"
+            note = INDEXED
         elif op == "lui":
             hi[a[0]] = int(a[1], 0) << 16
         elif op in ("addiu", "ori") and len(a) == 3 and a[1] in hi:
-            v = hi[a[1]] + (int(a[2], 0) if op == "addiu" else int(a[2], 0))
-            v &= 0xFFFFFFFF
+            v = (hi[a[1]] + int(a[2], 0)) & 0xFFFFFFFF
             nm = name_at(v)
             if nm:
                 note = "  # " + nm
@@ -102,9 +102,16 @@ def main():
                 nm = name_at(v)
                 if nm:
                     note = "  # " + nm
-        if a and a[0] in hi and op not in ("lui", "addu", "add") and not op.startswith(("s", "b", "j")):
-            hi.pop(a[0], None)
+        if op != "lui" and note != INDEXED and op not in STORES and not op.startswith(("b", "j")):
+            hi.pop(a[0], None)  # la instrucción escribe otra cosa en ese registro
         print("%08X  %-8s %s%s" % (addr, op, args, note))
+        # Tras el delay slot: una llamada solo conserva los registros guardados, y a lo que sigue a un salto sin
+        # condición se llega desde otro sitio.
+        if jump == "jal" or jump == "jalr":
+            hi = {r: v for r, v in hi.items() if r in SAVED}
+        elif jump:
+            hi = {}
+        jump = op if op in ("jal", "jalr", "j", "jr", "b") else ""
 
 
 if __name__ == "__main__":

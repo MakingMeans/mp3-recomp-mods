@@ -178,11 +178,15 @@ def load_dump(tile_json):
     tmem_path = tile_json.with_name(f"{m.group(1)}.v{m.group(2)}.tmem")
     if not tmem_path.exists():
         return None
-    info = json.loads(tile_json.read_text(encoding="utf-8"))
     tmem = tmem_path.read_bytes()
+    try:
+        info = json.loads(tile_json.read_text(encoding="utf-8"))
+        width, height = int(info["width"]), int(info["height"])
+        tile = {key: int(info["tile"][key]) for key in ("fmt", "siz", "tmem", "line", "palette")}
+    except (ValueError, KeyError, TypeError):  # a medias: se cerró el juego mientras lo escribía
+        return None
     if len(tmem) < TMEM_BYTES:
         return None
-    width, height = int(info["width"]), int(info["height"])
     if width <= 0 or height <= 0 or width * height > 1 << 20:
         return None
     tlut = info.get("tlut", "None")
@@ -190,7 +194,7 @@ def load_dump(tile_json):
         tlut = TLUT_BY_NUMBER.get(tlut, "None")
     info["tlut"] = tlut
     image = Image.new("RGBA", (width, height))
-    image.putdata(decode(tmem, info["tile"], width, height, tlut))
+    image.putdata(decode(tmem, tile, width, height, tlut))
     return m.group(1), int(m.group(2)), info, image
 
 
@@ -265,8 +269,12 @@ def cmd_png(args):
 # ---- color ----
 
 def parse_range(text):
-    a, b = (float(x) % 360 for x in text.split("-"))
-    return a, b
+    """De "330-20" a (330, 20). Una vuelta entera ("0-360") son todos los tonos."""
+    try:
+        a, b = (float(x) for x in text.split("-"))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} no es un rango de tonos (por ejemplo, 330-20)") from None
+    return (0.0, 360.0) if b - a >= 360 else (a % 360, b % 360)
 
 
 def in_range(hue, rng):
@@ -299,7 +307,6 @@ def recolor(image, hue_range, target_hue, min_sat, saturation, value):
 def cmd_color(args):
     out = Path(args.salida)
     out.mkdir(parents=True, exist_ok=True)
-    rng = parse_range(args.rango)
     done = 0
     for name in args.texturas:
         path = Path(name)
@@ -308,7 +315,8 @@ def cmd_color(args):
             print(f"  no encuentro {name} (tiene que ser <hash>.v<versión>.png del volcado convertido)",
                   file=sys.stderr)
             continue
-        image = recolor(Image.open(path), rng, args.tono % 360, args.min_saturacion, args.saturacion, args.brillo)
+        image = recolor(Image.open(path), args.rango, args.tono % 360, args.min_saturacion, args.saturacion,
+                        args.brillo)
         if args.escala > 1:
             image = image.resize((image.width * args.escala, image.height * args.escala), Image.NEAREST)
         image.save(out / png_name(*parsed))
@@ -320,7 +328,7 @@ def cmd_color(args):
 # ---- paquete ----
 
 def cmd_paquete(args):
-    folder = Path(args.carpeta)
+    folder = Path(args.carpeta).resolve()  # así "." también tiene nombre, el del .rtz
     textures, versions, seen = [], set(), set()
     for png in sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() == ".png"):
         parsed = parse_png_name(png.name)
@@ -397,7 +405,8 @@ def main():
     p = sub.add_parser("color", help="recolorea PNG del volcado convertido")
     p.add_argument("salida", help="carpeta del pack (se crea)")
     p.add_argument("texturas", nargs="+", help="<hash>.v<versión>.png a recolorear")
-    p.add_argument("--rango", default="330-20", help="tonos a cambiar, en grados (330-20 = rojos)")
+    p.add_argument("--rango", type=parse_range, default="330-20",
+                   help="tonos a cambiar, en grados (330-20 = rojos, 0-360 = todos)")
     p.add_argument("--tono", type=float, default=120, help="tono nuevo en grados (0 rojo, 120 verde, 220 azul)")
     p.add_argument("--min-saturacion", type=float, default=0.25, help="ignora grises por debajo (0-1)")
     p.add_argument("--saturacion", type=float, default=1.0, help="multiplica la saturación")

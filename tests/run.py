@@ -35,6 +35,15 @@ def main():
     wanted = sys.argv[1:]
     if wanted:
         tests = [t for t in tests if os.path.basename(t)[5:-2] in wanted]
+    # Herramientas en Python (tests/test_<herramienta>.py).
+    scripts = sorted(glob.glob("tests/test_*.py"))
+    if wanted:
+        scripts = [t for t in scripts if os.path.basename(t)[5:-3] in wanted]
+    found = {os.path.splitext(os.path.basename(t))[0][5:] for t in tests + scripts}
+    unknown = [name for name in wanted if name not in found]
+    if unknown or not found:
+        print("No hay pruebas de: " + (", ".join(unknown) or "nada"))
+        return 1
     os.makedirs("tests/build", exist_ok=True)
     failed = []
     for test in tests:
@@ -43,7 +52,7 @@ def main():
         exe = os.path.join("tests", "build", "test_" + mod + (".exe" if platform.system() == "Windows" else ""))
         cmd = [CC] + CFLAGS + ["-I", "mods/%s/src" % mod, "-o", exe, "tests/harness.c", test] + sources + LDFLAGS
         print("== %s" % mod, flush=True)
-        build = subprocess.run(cmd, capture_output=True, text=True)
+        build = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if build.stdout or build.stderr:
             print(build.stdout + build.stderr, end="")
         if build.returncode != 0:
@@ -54,10 +63,6 @@ def main():
         print(result.stdout + result.stderr, end="", flush=True)
         if result.returncode != 0:
             failed.append(mod)
-    # Herramientas en Python (tests/test_<herramienta>.py).
-    scripts = sorted(glob.glob("tests/test_*.py"))
-    if wanted:
-        scripts = [t for t in scripts if os.path.basename(t)[5:-3] in wanted]
     for script in scripts:
         name = os.path.basename(script)[5:-3]
         print("== %s (tools)" % name, flush=True)

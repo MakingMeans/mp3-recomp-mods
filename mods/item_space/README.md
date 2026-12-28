@@ -18,5 +18,5 @@ Combínalo con `rare_items` para que Toad, además, dé objetos raros más a men
 - Un hook a `MBMasuEventCall` con tipo 3 (llegada a la casilla) detecta la casilla de objeto. En la siguiente llamada
   a `MBItemFindEmpty` el mod comprueba él mismo si hay hueco; solo entonces se prepara para la siguiente tirada.
 - `MBRand` se reemplaza (`RECOMP_PATCH`) por una copia exacta de la del juego. Si está preparada y la tirada es de
-  5, reparte el resultado según los pesos. Cualquier otra tirada o un nuevo dado cancelan la preparación. Usa los
-  mismos dos números aleatorios, así que no consume más.
+  5, reparte el resultado según los pesos. Cualquier otra tirada o evento de casilla (fin de turno, dado) cancela la
+  preparación: en el último turno el juego no tira. Usa los mismos dos números aleatorios, así que no consume más.

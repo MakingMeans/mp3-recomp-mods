@@ -20,7 +20,7 @@ MOD ?= $(ALL_MODS)
 all: $(MOD)
 
 define MOD_RULES
-mods/$(1)/build/%.o: mods/$(1)/src/%.c include/modding.h
+mods/$(1)/build/%.o: mods/$(1)/src/%.c $$(wildcard include/*.h mods/$(1)/src/*.h)
 	@mkdir -p $$(dir $$@)
 	$$(CC) $$(CFLAGS) -I mods/$(1)/src -c $$< -o $$@
 

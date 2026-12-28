@@ -1,6 +1,6 @@
 [manifest]
 id = "mp3_item_space"
-version = "0.2.0"
+version = "0.2.1"
 display_name = "Casilla de objeto configurable"
 description = "Elige qué tan seguido sale Toad, Baby Bowser o el minijuego de objeto al caer en una casilla de objeto. Los valores son pesos: con 1, 1 y 3 (el juego original) salen 20 %, 20 % y 60 %; con 1, 0 y 0 siempre sale Toad."
 short_description = "Pesos de Toad, Baby Bowser y minijuego."

@@ -5,10 +5,12 @@
 // 60 %). Si no tiene hueco, no tira.
 //
 // El mod:
-// 1. Ve la llegada a una casilla de objeto con el evento de llegada (MBMasuEventCall con tipo 3).
+// 1. Ve la llegada a una casilla de objeto con el evento de llegada (MBMasuEventCall con tipo 3). Los demás eventos
+//    (fin de turno, dado, paso por otra casilla) la olvidan: en el último turno el juego no mira el inventario, y la
+//    llegada quedaría pendiente para el jugador siguiente.
 // 2. En la siguiente llamada a MBItemFindEmpty comprueba él mismo si hay hueco; solo entonces se prepara.
 // 3. En la siguiente llamada a MBRand, si es MBRand(5.0f), reparte el resultado según los pesos del menú Mods.
-// Cualquier otra llamada a MBRand o una nueva tirada de dado cancelan la preparación.
+// Cualquier otra llamada a MBRand cancela la preparación.
 // MBRand se reemplaza por una copia exacta de la del juego que solo cambia esa tirada; usa los mismos dos números
 // aleatorios, así que no consume más.
 
@@ -29,13 +31,11 @@ static s32 landedOnItem;  // cayó en una casilla de objeto y aún no se miró e
 static s32 armed;         // la próxima MBRand(5.0f) es la de la casilla
 
 RECOMP_HOOK("MBMasuEventCall") void item_space_on_event(s16 space, s16 type) {
-    if (type == 9) {  // nueva tirada de dado
-        landedOnItem = 0;
-        armed = 0;
-    } else if (type == 3 && space >= 0) {  // llegada a la casilla
-        landedOnItem = SPACE_TYPE(MBMasuGet(space)) == SPACE_ITEM;
-        armed = 0;
+    if (type == 4) {  // segunda parte de la llegada, antes de lo que hace la casilla
+        return;
     }
+    landedOnItem = type == 3 && space >= 0 && SPACE_TYPE(MBMasuGet(space)) == SPACE_ITEM;
+    armed = 0;
 }
 
 RECOMP_HOOK("MBItemFindEmpty") void item_space_on_find_empty(s32 player) {

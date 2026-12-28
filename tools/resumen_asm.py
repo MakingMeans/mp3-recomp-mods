@@ -73,12 +73,11 @@ def analyze(insns):
         if "D_800D0E50" in args:
             info["uses_savebuf"] = True
         # Valores inmediatos en a0..a3 (para números de mensaje).
-        if op in ("li", "addiu", "ori"):
-            m = SETIMM.match(args)
-            if m:
-                regs[m.group(1)] = int(m.group(2), 0)
-            elif args.split(",")[0].strip() in regs:
-                regs.pop(args.split(",")[0].strip(), None)
+        m = SETIMM.match(args) if op in ("li", "addiu", "ori") else None
+        if m:
+            regs[m.group(1)] = int(m.group(2), 0)
+        elif op not in STORES and not op.startswith("b"):
+            regs.pop(args.split(",")[0].strip(), None)  # el registro ya lleva otra cosa
         if pending_call is not None:  # la instrucción de delay slot ya se aplicó
             if pending_call in MSG_FUNCS:
                 info["msgs"].append((pending_call, regs.get("$a1")))

@@ -28,6 +28,7 @@ float D_8010A190_water_whirled[4];
 unsigned char D_8010B534_curtain_call[4 * 0x84];
 signed char D_8010CEFE_curtain_call;
 unsigned int D_8010DA64_fridged_bridges;
+float D_8010DA00_fridged_bridges[4][2];
 unsigned char D_8010AF84_treadmill_grill[4];
 unsigned char D_8010F616_toadstool_titan[4];
 unsigned char D_8010F528_toadstool_titan[4 * 0x10];
@@ -44,7 +45,6 @@ void minigame_coins_ice_rink_risk_frame(void);
 void minigame_coins_marios_puzzle_party_step(void);
 void minigame_coins_beat_goes_on_frame(void);
 void minigame_coins_curtain_call_round(void);
-void minigame_coins_fridged_bridges_frame(void);
 void minigame_coins_awful_tower_frame(void);
 void minigame_coins_cheep_cheep_chase_frame(void);
 void minigame_coins_snowball_summit_frame(void);
@@ -543,7 +543,8 @@ static void reader_curtain_call(void) {
 }
 
 static void water_state(void) {
-    static const float place[] = { 41.0f, 45.0f, 40.0f, 42.5f };  // valor del juego por puesto: 45 el 1.º
+    // Velocidad máxima que da el juego por puesto (ROM, D_8010A2E0): 40 el 1.º, 41, 42.5 y 45 el último.
+    static const float place[] = { 42.5f, 40.0f, 45.0f, 41.0f };
     memcpy(D_8010A190_water_whirled, place, sizeof place);
 }
 static void reader_water_whirled(void) {
@@ -552,40 +553,76 @@ static void reader_water_whirled(void) {
     expect_bonus(want, "Water Whirled por el puesto de la carrera");
 }
 
-// Fridged Bridges: el objeto i es del jugador i. Llega el 2 (ganador); el 0 sigue en pie lejos del centro; el 3 cae
-// en el fotograma 4 y el 1 en el 7.
+// Fridged Bridges: el objeto i es del jugador i. Cada jugador construye 3 puentes con bloques de hielo y va al centro.
 static unsigned int bridge_list[4];
-static void bridges_state(void) {
-    int f, i;
+static void bridge_player(int i, int state, int bridges, int block, float x, float z) {
+    AT(objs[i], 0x5C, unsigned int) = P32(datas[i]);
+    bridge_list[i] = P32(objs[i]);
+    // La posición del objeto es otra mientras cae o lo llevan de vuelta: no debe contar.
+    AT(objs[i], 0x18, float) = 5000.0f;
+    AT(datas[i], 0, unsigned short) = (unsigned short)state;
+    AT(datas[i], 2, short) = (short)i;
+    AT(datas[i], 6, short) = 0;
+    AT(datas[i], 0x24, unsigned short) = (unsigned short)bridges;
+    AT(datas[i], 0x28, unsigned short) = (unsigned short)block;
+    AT(datas[i], 0x5C, float) = x;
+    AT(datas[i], 0x64, float) = z;
+}
+static void bridges_common(void) {
+    int i;
     D_8010DA64_fridged_bridges = P32(bridge_list);
     for (i = 0; i < 4; i++) {
-        bridge_list[i] = P32(objs[i]);
-        AT(objs[i], 0x5C, unsigned int) = P32(datas[i]);
-        AT(datas[i], 0, unsigned short) = 1;
-        AT(datas[i], 2, short) = (short)i;
-    }
-    AT(objs[0], 0x18, float) = 900.0f;
-    AT(objs[0], 0x20, float) = -500.0f;
-    for (f = 1; f <= 9; f++) {
-        if (f == 4) {
-            AT(datas[3], 0, unsigned short) = 2;
-        }
-        if (f == 5) {
-            AT(datas[3], 0, unsigned short) = 3;
-        }
-        if (f == 7) {
-            AT(datas[1], 0, unsigned short) = 2;
-        }
-        if (f == 8) {
-            AT(datas[2], 6, short) = 1;  // llega a la meta
-        }
-        minigame_coins_fridged_bridges_frame();
+        D_8010DA00_fridged_bridges[i][0] = i & 1 ? 1300.0f : -1300.0f;
+        D_8010DA00_fridged_bridges[i][1] = i & 2 ? 900.0f : -900.0f;
     }
 }
+// Llega el 2. El 1 está en el agua (estado 3) pero lleva 2 puentes; el 0 lleva 1 y el 3, en pie, ninguno.
+static void bridges_progress(void) {
+    bridges_common();
+    bridge_player(0, 1, 1, 1, -300.0f, -200.0f);
+    bridge_player(1, 3, 2, 0, 900.0f, -600.0f);
+    bridge_player(2, 1, 3, 0, 0.0f, 0.0f);
+    AT(datas[2], 6, short) = 1;
+    bridge_player(3, 1, 0, 0, 300.0f, 200.0f);
+}
+// Sin ganador y todos con 1 puente. El 3 lleva el bloque y está más cerca del centro que el 0, que también lo lleva;
+// el 1 y el 2 van a por él y el 2 está más cerca de los suyos.
+static void bridges_same_count(void) {
+    bridges_common();
+    bridge_player(0, 1, 1, 1, -900.0f, -600.0f);
+    bridge_player(1, 1, 1, 0, 300.0f, -200.0f);
+    bridge_player(2, 2, 1, 0, -1200.0f, 800.0f);
+    bridge_player(3, 1, 1, 1, 500.0f, 400.0f);
+}
+// Nadie lleva bloque: cuenta lo cerca que está cada uno de los suyos, no del centro. Orden: 2, 0, 3, 1.
+static void bridges_fetching(void) {
+    bridges_common();
+    bridge_player(0, 1, 1, 0, -900.0f, -600.0f);
+    bridge_player(1, 1, 1, 0, 100.0f, -100.0f);
+    bridge_player(2, 1, 1, 0, -1200.0f, 800.0f);
+    bridge_player(3, 1, 1, 0, 500.0f, 400.0f);
+}
+// Llegan el 0 y el 3 y el juego sortea el premio para el 3: el 0 es 2.º aunque el 1, sin llegar, esté más centrado.
+static void bridges_two_arrive(void) {
+    bridges_common();
+    bridge_player(0, 1, 3, 0, 90.0f, 80.0f);
+    AT(datas[0], 6, short) = 1;
+    bridge_player(1, 1, 3, 0, 60.0f, 50.0f);
+    bridge_player(2, 1, 2, 1, 200.0f, 200.0f);
+    bridge_player(3, 1, 3, 0, 0.0f, 0.0f);
+    AT(datas[3], 6, short) = 1;
+}
 static void reader_fridged_bridges(void) {
-    static const int want[] = { 3, 2, 10, 0 };
-    play_minigame(0x24, 1 << 2, bridges_state);
-    expect_bonus(want, "Fridged Bridges: en pie, después caídos por orden");
+    static const int progress[] = { 2, 3, 10, 0 }, same[] = { 2, 0, 0, 3 }, fetching[] = { 2, 0, 3, 0 },
+                     two[] = { 3, 2, 0, 10 };
+    play_minigame(0x24, 1 << 2, bridges_progress);
+    expect_bonus(progress, "Fridged Bridges por puentes; caer al agua no elimina");
+    play_minigame(0x24, 0, bridges_same_count);
+    expect_bonus(same, "Fridged Bridges con los mismos puentes: bloque y cercanía");
+    play_minigame(0x24, 0, bridges_fetching);
+    expect_bonus(fetching, "Fridged Bridges a por el bloque: cercanía a los suyos");
+    play_minigame(0x24, 1 << 3, bridges_two_arrive);
+    expect_bonus(two, "Fridged Bridges con dos en la meta");
 }
 
 // Treadmill Grill: cae el 3 en el fotograma 2 y el 1 en el 5; gana el 0, el 2 sigue (2.º).
@@ -764,6 +801,46 @@ static void practice_does_not_leak(void) {
     expect_bonus(tied, "orden de la práctica olvidado");
 }
 
+// Notas y ganadores al azar (Rockin' Raceway guarda una nota por jugador), comparados con un reparto hecho de otra
+// forma: se ordena a los que no ganaron y los empatados comparten el mejor puesto.
+static void random_places(void) {
+    static const int kPrize[4] = { 10, 3, 2, 0 };
+    unsigned seed = 4242;
+    int round, bad = 0;
+#define RND(n) ((int)((seed = seed * 1103515245u + 12345u) >> 16) % (n))
+    for (round = 0; round < 5000; round++) {
+        int score[4], win[4], want[4], p, q, winners = 0, collected[4];
+        clear_minigame_memory();
+        setup_places(OVL_UNKNOWN);
+        for (p = 0; p < 4; p++) {
+            score[p] = RND(4);
+            win[p] = RND(3) == 0;
+            winners += win[p];
+            collected[p] = RND(8);
+        }
+        setup_places(0x21);  // M.P.I.Q.: respuestas acertadas
+        enter_minigame(0x21);
+        for (p = 0; p < 4; p++) {
+            D_8010C9C8_mpiq[p] = score[p];
+            *game_coin(p) = (short)collected[p];
+            *bonus_coin(p) = win[p] ? 10 : 0;
+        }
+        for (p = 0; p < 4; p++) {
+            int ahead = winners ? winners : 1;
+            for (q = 0; q < 4; q++) {
+                ahead += !win[q] && score[q] > score[p];
+            }
+            want[p] = win[p] ? 10 : ahead < 4 ? kPrize[ahead] : 0;
+        }
+        leave_and_pay(0x21);
+        for (p = 0; p < 4; p++) {
+            bad += *bonus_coin(p) != want[p] || *game_coin(p) != collected[p];
+        }
+    }
+#undef RND
+    CHECK(bad == 0, "%d premios mal en 5000 repartos al azar", bad);
+}
+
 int main(void) {
     cfg_load_toml("mods/minigame_coins/mod.toml");
     RUN(win_prize_is_multiplied);
@@ -808,5 +885,6 @@ int main(void) {
     RUN(reader_marios_puzzle_party);
     RUN(reader_parasol_plummet);
     RUN(practice_does_not_leak);
+    RUN(random_places);
     return harness_done("minigame_coins");
 }

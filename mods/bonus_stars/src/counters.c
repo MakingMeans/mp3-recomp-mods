@@ -4,7 +4,10 @@
 //   MBMasuEventCall(casilla, 9) (MBMain, 10C230.c). El total vive aquí y, dividido entre 2, en duelNo
 //   (GW_PLAYER+0x35): el modo fiesta no usa ese byte y la partida guardada sí lo conserva.
 // - Objetos usados (Item): MBItemSel pone el bit 0 de GwSystem.cur_player_used_item cuando un objeto se usa de
-//   verdad (si el jugador cancela, lo vuelve a quitar). Se compara antes y después de MBItemSelExec.
+//   verdad (si el jugador cancela, lo vuelve a quitar) y MBMain lo apaga al empezar cada turno. Se mira en la tirada
+//   de dado, que siempre viene después del objeto. No sirve comparar antes y después de MBItemSelExec: con los objetos
+//   que salen del tablero (guante de duelo, lámpara, amuleto de la suerte, teléfono de Bowser...) el proceso se queda
+//   en HuPrcSleep(-1) y MBItemSelExec no vuelve nunca.
 // - Compras (Shopping): cada tablero tiene su función de tienda (encontradas en la ROM porque leen la tabla de
 //   precios D_80100F94) y cobra con MBCoinTakeCreate(jugador, -precio), que llama a MBCoinTakeCreateSound.
 //   Mientras corre la tienda, el primer cobro negativo cuenta como compra.
@@ -28,6 +31,7 @@ static s32 shopSpent[PLAYERS];
 static s32 coinsGained[PLAYERS];
 static s32 mgWins[PLAYERS];
 static s32 inShop;
+static s32 itemCounted;  // el objeto de este turno ya se contó (un turno puede tener dos tiradas)
 
 static s32 cur_player(void) {
     return (s8)GwSystem[SYS_CUR_PLAYER];
@@ -76,6 +80,7 @@ RECOMP_HOOK("MBSaveInit_0010C9A4") void bonus_on_board_init(void) {
     }
     clear_memory_counters();
     inShop = 0;
+    itemCounted = 0;
 }
 
 // Opción "Forzar BONUS": MBSaveInit copia el flag de tablero 0xF de la opción BONUS de las reglas (flag global 0x1B)
@@ -89,31 +94,28 @@ RECOMP_HOOK_RETURN("MBSaveInit_0010C9A4") void bonus_after_board_init(void) {
 }
 
 RECOMP_HOOK("MBMasuEventCall") void bonus_on_space_event(s16 space, s16 type) {
+    s32 usedItem = *(u16 *)(GwSystem + SYS_USED_ITEM) & 1;
     s32 p;
+    if (!usedItem) {
+        itemCounted = 0;  // el juego llama a los eventos -4 y -5 al empezar cada turno, ya con el bit apagado
+    }
     if (type != 9) {
         return;
     }
     inShop = 0;
     p = cur_player();
-    if (!valid(p) || mbWalkNum <= 0) {
+    if (!valid(p)) {
+        return;
+    }
+    if (usedItem && !itemCounted) {
+        itemCounted = 1;
+        itemsUsed[p]++;
+    }
+    if (mbWalkNum <= 0) {
         return;
     }
     diceTotal[p] = bonus_dice_total(p) + mbWalkNum;
     PLAYER(p)[PL_DUEL_NO] = stored(diceTotal[p]);
-}
-
-// ---- Objetos usados ----
-static s32 usedBefore;
-
-RECOMP_HOOK("MBItemSelExec") void bonus_item_sel_enter(s32 playerNo, s32 arg1) {
-    usedBefore = *(u16 *)(GwSystem + SYS_USED_ITEM) & 1;
-}
-
-RECOMP_HOOK_RETURN("MBItemSelExec") void bonus_item_sel_exit(void) {
-    s32 p = cur_player();
-    if (valid(p) && !usedBefore && (*(u16 *)(GwSystem + SYS_USED_ITEM) & 1)) {
-        itemsUsed[p]++;
-    }
 }
 
 // ---- Tiendas ----

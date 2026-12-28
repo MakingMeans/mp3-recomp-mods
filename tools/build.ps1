@@ -1,4 +1,4 @@
-# Compila los mods de mods\<nombre>\ en mods\<nombre>\build\<mod_filename>.nrm (Windows, PowerShell).
+﻿# Compila los mods de mods\<nombre>\ en mods\<nombre>\build\<mod_filename>.nrm (Windows, PowerShell).
 #   .\tools\build.ps1                         todos los mods
 #   .\tools\build.ps1 -Mod rare_items         uno solo
 #   .\tools\build.ps1 -RecompModTool C:\ruta\RecompModTool.exe

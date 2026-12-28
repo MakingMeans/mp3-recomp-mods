@@ -1,6 +1,6 @@
 [manifest]
 id = "mp3_space_coins"
-version = "0.2.0"
+version = "0.2.1"
 display_name = "Monedas de casillas azul y roja"
 description = "Elige cuántas monedas da una casilla azul y cuántas quita una roja (el juego: 3, y el doble en los últimos 5 turnos). En los últimos 5 turnos se duplica, como en el juego, salvo que lo desactives."
 short_description = "Monedas de casillas azules y rojas."

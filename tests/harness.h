@@ -1,8 +1,8 @@
 // Arnés mínimo para probar la lógica de los mods en el PC, sin el juego.
 //
-// Cada prueba (tests/test_<mod>.c) incluye este archivo y después el código del mod tal cual, define los datos y
-// funciones del juego que el mod usa (memoria de jugadores falsa, funciones que apuntan lo que se les pide) y llama a
-// los hooks en el mismo orden en que los llama el juego según la decompilación.
+// Cada prueba (tests/test_<mod>.c) incluye este archivo, define los datos y funciones del juego que el mod usa (memoria
+// de jugadores falsa, funciones que apuntan lo que se les pide) y llama a los hooks en el mismo orden en que los llama
+// el juego según la decompilación. run.py la compila junto con el código del mod tal cual.
 #ifndef MP3_TEST_HARNESS_H
 #define MP3_TEST_HARNESS_H
 

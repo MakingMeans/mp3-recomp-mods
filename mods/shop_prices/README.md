@@ -15,6 +15,17 @@ y a cómo decide la computadora qué comprar.
 - Guarda la tabla tal como la cargó el juego para no aplicar el porcentaje dos veces. Con "Gratis" el precio es 0;
   ninguna de esas funciones divide entre el precio.
 
+## Quién puede entrar
+
+El juego no deja entrar en la tienda con menos de 5 monedas y, una vez dentro, no comprueba si alcanza para los objetos
+más baratos, porque en la tabla original todos cuestan 5. Con otros precios eso falla: con "Gratis" echaría a quien
+tiene 0 monedas, y con 300 % dejaría llevarse por 5 monedas un objeto de 15. El mod hace que solo entre quien puede
+pagar el objeto más barato: al empezar la comprobación (`MBItemFindEmpty`, dentro de la función de tienda) cambia por
+un instante las monedas del jugador a 5 o a 4, y las devuelve antes del primer sonido o diálogo (`HuAudFXPlay`,
+`MBDlgWinExec`, `MBDlgWinCreate`). En ese tiempo no pasa ningún fotograma.
+
+Con "Gratis" no sale ningún número al comprar (el juego enseñaría "-0"): hook a `func_800E1934_shared_board`.
+
 ## Precio que se ve en el menú
 
 El menú de la tienda no lee la tabla: el precio está escrito en el texto del mensaje (por ejemplo "Mushroom … x 5",

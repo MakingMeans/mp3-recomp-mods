@@ -15,7 +15,7 @@ original.
 
 - El 1.º es quien el juego da como ganador (puede haber varios, como en Curtain Call o Ice Rink Risk); cobra sus 10.
 - Los demás se ordenan con la cuenta del propio minijuego: puntos, aciertos, distancia al hoyo, puesto en la carrera,
-  o cuándo cayó o lo eliminaron (el que aguanta más queda mejor).
+  puentes construidos, o cuándo cayó o lo eliminaron (el que aguanta más queda mejor).
 - Los empatados comparten el mejor puesto que ocupan. Un ganador y tres empatados: 10 / 3 / 3 / 3. Dos ganadores: el
   siguiente es 3.º.
 - Si el juego termina sin ganador (empate arriba o se acaba el tiempo), nadie es 1.º: el mejor de los demás queda

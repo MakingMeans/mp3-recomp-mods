@@ -654,85 +654,55 @@ static s32 read_curtain_call(s32 score[PLAYERS]) {
 }
 
 // ---- Water Whirled (0x23): 5 vueltas al remolino ----
-// func_80106A58 ordena cada fotograma por lo avanzado y deja en D_8010A190[jugador] (f32) un valor por puesto, más
-// alto cuanto mejor (sin empates).
+// func_80106A58 ordena cada fotograma por lo avanzado y deja en D_8010A190[jugador] (f32) la velocidad máxima de su
+// barco según el puesto: el juego ayuda a los de atrás, así que es más baja cuanto mejor va (tabla D_8010A2E0: 45 el
+// último, 42.5, 41 y 40 el primero). Sin empates.
 extern f32 D_8010A190_water_whirled[];
 
 static s32 read_water_whirled(s32 score[PLAYERS]) {
     s32 i;
     for (i = 0; i < PLAYERS; i++) {
-        score[i] = (s32)(D_8010A190_water_whirled[i] * 10.0f);
+        score[i] = -(s32)(D_8010A190_water_whirled[i] * 10.0f);
     }
     return 1;
 }
 
-// ---- Fridged Bridges (0x24): llegar a la meta del centro sin caer al agua ----
-// *D_8010DA64 = los 4 objetos; sus datos (+0x5C): estado u16 en +0 (1 en juego, 2 cayendo, 3 en el agua), jugador
-// s16 en +2 y "llegó a la meta" s16 en +6. Orden: los que llegaron; después los que siguen en pie, por lo cerca que
-// están del centro; y los caídos, por cuándo cayeron (apuntado en func_80105F34, que dirige el minijuego cada
-// fotograma): caer más tarde = mejor.
+// ---- Fridged Bridges (0x24): construir 3 puentes con bloques de hielo y llegar a la meta del centro ----
+// Caer al agua no elimina: al jugador lo recogen y sigue (func_8010A360), sin perder los puentes ni el bloque.
+// *D_8010DA64 = los 4 objetos; sus datos (+0x5C): jugador s16 en +2, "llegó a la meta" s16 en +6, puentes
+// construidos u16 en +0x24 (0-3), "lleva un bloque" u16 en +0x28 y, en +0x5C (x) y +0x64 (z), dónde está de pie o,
+// si cayó, dónde reaparece. D_8010DA00[jugador] (x, z) es donde recoge sus bloques.
+// Orden: los que llegaron; después, por puentes; con los mismos, el que ya lleva el bloque; y si no, por lo cerca que
+// está de su siguiente objetivo: el centro si lleva bloque o ya no le hacen falta, o sus bloques.
+#define BRIDGES_ALL 3
+#define BRIDGES_STEP 20000000
 extern u32 D_8010DA64_fridged_bridges;
-static s32 gBridgeFrame;
-static s32 gBridgeFell[PLAYERS];
-
-static void reset_fridged_bridges(void) {
-    s32 i;
-    gBridgeFrame = 0;
-    for (i = 0; i < PLAYERS; i++) {
-        gBridgeFell[i] = 0;
-    }
-}
-
-// Datos del objeto i, o NULL; deja el jugador en *player.
-static u8 *bridge_data(s32 i, s32 *player, u8 **obj_out) {
-    u8 *list = ptr(D_8010DA64_fridged_bridges);
-    u8 *obj = list ? ptr(AT(list, i * 4, u32)) : 0;
-    u8 *data = obj ? ptr(AT(obj, OBJ_DATA, u32)) : 0;
-    s32 p = data ? AT(data, 2, s16) : -1;
-    if (p < 0 || p >= PLAYERS) {
-        return 0;
-    }
-    *player = p;
-    *obj_out = obj;
-    return data;
-}
-
-static void note_fridged_bridges(void) {
-    s32 i;
-    gBridgeFrame++;
-    for (i = 0; i < PLAYERS; i++) {
-        s32 p;
-        u8 *obj;
-        u8 *data = bridge_data(i, &p, &obj);
-        if (data != 0 && gBridgeFell[p] == 0 && AT(data, 0, u16) >= 2) {
-            gBridgeFell[p] = gBridgeFrame;
-        }
-    }
-}
-
-RECOMP_HOOK_RETURN("func_80105F34_fridged_bridges") void minigame_coins_fridged_bridges_frame(void) {
-    note_fridged_bridges();
-}
+extern f32 D_8010DA00_fridged_bridges[][2];
 
 static s32 read_fridged_bridges(s32 score[PLAYERS]) {
     s32 i, seen = 0;
-    note_fridged_bridges();
     for (i = 0; i < PLAYERS; i++) {
-        s32 p;
-        u8 *obj;
-        u8 *data = bridge_data(i, &p, &obj);
-        if (data == 0 || (seen & (1 << p))) {
+        u8 *data = list_obj_data(D_8010DA64_fridged_bridges, i);
+        s32 p = data ? AT(data, 2, s16) : -1;
+        s32 bridges, carries;
+        f32 x, z;
+        if (p < 0 || p >= PLAYERS || (seen & (1 << p))) {
             return 0;
         }
         seen |= 1 << p;
         if (AT(data, 6, s16) != 0) {
             score[p] = 300000000;
-        } else if (gBridgeFell[p] != 0) {
-            score[p] = gBridgeFell[p];
-        } else {
-            f32 x = AT(obj, 0x18, f32), z = AT(obj, OBJ_Z, f32);
-            score[p] = 200000000 - clamp((s32)(x * x + z * z), 0, 99999999);
+            continue;
         }
+        bridges = clamp(AT(data, 0x24, u16), 0, BRIDGES_ALL);
+        carries = AT(data, 0x28, u16) != 0;
+        x = AT(data, 0x5C, f32);
+        z = AT(data, 0x64, f32);
+        if (!carries && bridges < BRIDGES_ALL) {
+            x -= D_8010DA00_fridged_bridges[p][0];
+            z -= D_8010DA00_fridged_bridges[p][1];
+        }
+        score[p] = (bridges * 2 + carries) * BRIDGES_STEP - clamp((s32)(x * x + z * z), 0, BRIDGES_STEP - 1);
     }
     return 1;
 }
@@ -752,7 +722,7 @@ const PlaceGame kPlaceGames[] = {
     { 0x21, read_mpiq, 0, 0 },
     { 0x22, read_curtain_call, reset_curtain_call, 0 },
     { 0x23, read_water_whirled, 0, 0 },
-    { 0x24, read_fridged_bridges, reset_fridged_bridges, 0 },
+    { 0x24, read_fridged_bridges, 0, 0 },
     { 0x25, read_awful_tower, reset_awful_tower, 0 },
     { 0x26, read_cheep_cheep_chase, reset_cheep_cheep_chase, 0 },
     { 0x27, read_pipe_cleaners, 0, 0 },

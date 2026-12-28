@@ -1,6 +1,6 @@
 [manifest]
 id = "mp3_shop_prices"
-version = "0.2.0"
+version = "0.2.1"
 display_name = "Precios de la tienda"
 description = "Cambia el precio de todos los objetos de las tiendas (y de la tienda por teléfono) a un porcentaje del original: gratis, 25 %, 50 %, 75 %, original, 150 %, 200 % o 300 %. El menú de la tienda muestra el precio nuevo."
 short_description = "Objetos más baratos, más caros o gratis."

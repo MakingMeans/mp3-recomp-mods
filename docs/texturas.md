@@ -39,7 +39,7 @@ fuera del repo, por ejemplo en `D:\mp3_texturas`.
    python tools\texturas.py color D:\mp3_texturas\mario_azul D:\mp3_texturas\png\<hash>.v5.png --rango 330-20 --tono 220
    ```
 
-   `--rango` son los tonos que cambian (en grados: 330-20 rojos, 40-70 amarillos, 90-150 verdes, 200-250 azules) y
+   `--rango` son los tonos que cambian (en grados: 330-20 rojos, 40-70 amarillos, 90-150 verdes, 200-250 azules, 0-360 todos) y
    `--tono`, el nuevo. `--min-saturacion` deja fuera blancos, negros y grises.
 
 5. Empaquetar e instalar:

@@ -17,8 +17,6 @@ void GWBoardFlagSet(int flag) { boardFlags[flag & 31] = 1; }
 void bonus_on_board_init(void);
 void bonus_after_board_init(void);
 void bonus_on_space_event(short space, short type);
-void bonus_item_sel_enter(int playerNo, int arg1);
-void bonus_item_sel_exit(void);
 void bonus_shop_enter_MB1Ev_ShopMasu(void);
 void bonus_shop_exit_MB1Ev_ShopMasu(void);
 void bonus_shop_enter_func_8010C9EC_w06(void);
@@ -192,18 +190,40 @@ static void dice_totals(void) {
     CHECK(bonus_dice_total(0) == 40, "partida retomada: total %d (se reconstruye desde duelNo = 20)", bonus_dice_total(0));
 }
 
+// Empieza un turno como MBMain: apaga el bit de objeto usado y llama al evento -4.
+static void turn_start(int player) {
+    GwSystem[0x0F] = (unsigned char)player;
+    *(unsigned short *)(GwSystem + 0x50) &= (unsigned short)~1;
+    bonus_on_space_event(-4, 7);
+}
+
+static void use_item(void) { *(unsigned short *)(GwSystem + 0x50) |= 1; }
+
 static void items_used(void) {
     new_game();
-    GwSystem[0x0F] = 2;
-    bonus_item_sel_enter(2, 0);
-    GwSystem[0x50] |= 1;  // MBItemSel: objeto usado
-    bonus_item_sel_exit();
-    bonus_item_sel_enter(2, 0);  // segundo menú en el mismo turno: el bit ya estaba
-    bonus_item_sel_exit();
-    GwSystem[0x50] = 0;
-    bonus_item_sel_enter(2, 0);  // cancelado
-    bonus_item_sel_exit();
-    CHECK(bonus_items_used(2) == 1, "objetos usados: %d (debe ser 1)", bonus_items_used(2));
+    turn_start(2);
+    use_item();
+    CHECK(bonus_items_used(2) == 0, "se cuenta en la tirada, no antes: %d", bonus_items_used(2));
+    roll(2, 5);
+    bonus_on_space_event(12, 1);
+    bonus_on_space_event(12, 3);
+    CHECK(bonus_items_used(2) == 1, "un objeto y una tirada: %d (debe ser 1)", bonus_items_used(2));
+    roll(2, 4);  // segunda tirada en el mismo turno (evento ? de Woody Woods): el objeto es el mismo
+    CHECK(bonus_items_used(2) == 1, "dos tiradas con un solo objeto: %d (debe ser 1)", bonus_items_used(2));
+
+    turn_start(3);  // sin objeto, o menú cancelado: el juego deja el bit apagado
+    roll(3, 6);
+    CHECK(bonus_items_used(3) == 0, "turno sin objeto: %d (debe ser 0)", bonus_items_used(3));
+
+    turn_start(2);
+    use_item();
+    roll(2, 3);
+    CHECK(bonus_items_used(2) == 2, "otro objeto en otro turno: %d (debe ser 2)", bonus_items_used(2));
+    turn_start(1);  // dos jugadores seguidos que usan objeto
+    use_item();
+    roll(1, 3);
+    CHECK(bonus_items_used(1) == 1 && bonus_items_used(2) == 2, "jugador siguiente: %d y %d (deben ser 1 y 2)",
+          bonus_items_used(1), bonus_items_used(2));
 }
 
 static void shop_spending(void) {
@@ -443,14 +463,15 @@ static void each_star_picks_the_right_player(void) {
     new_game();
     pl(1)[0x30] = 3;  // Bowser
     pl(3)[0x2D] = 5;  // rojas
+    turn_start(0);
     roll(0, 30);
+    turn_start(1);
     roll(1, 10);
+    turn_start(2);
+    use_item();
     roll(2, 12);
+    turn_start(3);
     roll(3, 20);
-    GwSystem[0x0F] = 2;
-    bonus_item_sel_enter(2, 0);
-    GwSystem[0x50] = 1;
-    bonus_item_sel_exit();
     bonus_shop_enter_MB1Ev_ShopMasu();
     bonus_on_coin_take(3, -15, 1);
     bonus_on_coin_add(1, 40);
@@ -566,6 +587,94 @@ static void custom_texts(void) {
     CHECK(checked > 40, "solo se revisaron %d textos", checked);
 }
 
+// Partidas al azar de 20 a 50 turnos, comparadas con una cuenta aparte. A mitad de algunas se guarda y se retoma: los
+// dados siguen (se guardan de dos en dos) y los contadores de memoria vuelven a cero.
+static void random_games(void) {
+    unsigned seed = 31;
+    int game, bad[5] = { 0 }, i, p;
+#define RND(n) ((int)((seed = seed * 1103515245u + 12345u) >> 16) % (n))
+    for (game = 0; game < 200; game++) {
+        int dice[4] = { 0 }, items[4] = { 0 }, spent[4] = { 0 }, rich[4] = { 0 }, wins[4] = { 0 };
+        int turns = 20 + RND(31), turn, resumeAt = RND(2) ? RND(turns) : -1, slack = 0;
+        new_game();
+        for (turn = 0; turn < turns; turn++) {
+            short g[4], b[4];
+            int type = RND(5);
+            for (p = 0; p < 4; p++) {
+                int rolls = 1 + (RND(20) == 0), used = RND(3) == 0, k;
+                turn_start(p);
+                if (used) {
+                    use_item();
+                    items[p]++;
+                }
+                for (k = 0; k < rolls; k++) {
+                    int n = 1 + RND(10);
+                    roll(p, n);
+                    dice[p] += n;
+                    bonus_on_space_event(3, 8);
+                    if (RND(4) == 0) {  // tienda de paso: una compra, o entrar y salir
+                        int price = RND(2) ? 5 + RND(26) : 0;
+                        bonus_shop_enter_MB1Ev_ShopMasu();
+                        if (price) {
+                            bonus_on_coin_take(p, -price, 1);
+                            bonus_on_coin_add(p, -price);
+                            spent[p] += price;
+                        }
+                        bonus_shop_exit_MB1Ev_ShopMasu();
+                    }
+                    bonus_on_space_event(3, 1);
+                }
+                bonus_on_space_event(3, 3);
+                k = RND(2) ? 3 : -3;
+                bonus_on_coin_take(p, k, 1);
+                bonus_on_coin_add(RND(2) ? -1 : p, k);
+                rich[p] += k > 0 ? k : 0;
+                bonus_on_space_event(3, 5);
+            }
+            bonus_on_space_event(-3, 7);
+            for (p = 0; p < 4; p++) {
+                g[p] = (short)RND(12);
+                b[p] = (short)(RND(3) == 0 ? 10 : RND(4));
+                if (type <= 2) {
+                    rich[p] += g[p] + b[p];
+                    wins[p] += b[p] == 10;
+                }
+            }
+            minigame(type, g, b);
+            if (turn == resumeAt) {
+                static unsigned char saved[sizeof GwPlayer];
+                memcpy(saved, GwPlayer, sizeof saved);
+                if (RND(2)) {
+                    new_game();  // se jugó otra partida entre medias
+                    roll(0, 7);
+                }
+                memcpy(GwPlayer, saved, sizeof saved);
+                boardFlags[1] = 1;
+                bonus_on_board_init();
+                bonus_after_board_init();
+                memset(items, 0, sizeof items);
+                memset(spent, 0, sizeof spent);
+                memset(rich, 0, sizeof rich);
+                memset(wins, 0, sizeof wins);
+                slack = 1;
+            }
+        }
+        for (p = 0; p < 4; p++) {
+            int d = dice[p] - bonus_dice_total(p);
+            bad[0] += d < 0 || d > slack;
+            bad[1] += items[p] != bonus_items_used(p);
+            bad[2] += spent[p] != bonus_shop_spent(p);
+            bad[3] += rich[p] != bonus_coins_gained(p);
+            bad[4] += wins[p] != bonus_minigame_wins(p);
+        }
+    }
+#undef RND
+    for (i = 0; i < 5; i++) {
+        static const char *const kWhat[5] = { "dados", "objetos", "compras", "monedas", "victorias" };
+        CHECK(bad[i] == 0, "%s: %d cuentas mal en 200 partidas al azar", kWhat[i], bad[i]);
+    }
+}
+
 int main(void) {
     cfg_load_toml("mods/bonus_stars/mod.toml");
     RUN(dice_totals);
@@ -582,5 +691,6 @@ int main(void) {
     RUN(each_star_picks_the_right_player);
     RUN(moves_match_original);
     RUN(custom_texts);
+    RUN(random_games);
     return harness_done("bonus_stars");
 }

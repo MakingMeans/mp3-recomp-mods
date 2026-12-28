@@ -130,6 +130,33 @@ static void only_first_rand_after_find(void) {
     CHECK(r == original_rand(0xF0, 0, 5.0f), "en una casilla azul no debe cambiar nada (%d)", r);
 }
 
+// Último turno: el juego enseña un mensaje y no mira el inventario ni tira. Acaba el turno (evento 5) y el jugador
+// siguiente abre su menú de objetos, que llama a MBItemFindEmpty(-1).
+static void last_turn_does_not_leak(void) {
+    unsigned char q[2] = { 0xF0, 0 };
+    int r;
+    setup(2);
+    cfg_set("toad", 1);
+    cfg_set("baby_bowser", 0);
+    cfg_set("minigame", 0);
+    item_space_on_event(SP_ITEM, 9);
+    item_space_on_event(SP_ITEM, 3);
+    item_space_on_event(SP_ITEM, 5);
+    item_space_on_event(-4, 7);
+    item_space_on_find_empty(-1);
+    rng_queue(q, 2);
+    r = MBRand(5.0f);
+    CHECK(r == original_rand(0xF0, 0, 5.0f), "la llegada del último turno pasó al jugador siguiente (%d)", r);
+
+    // El evento 4 (segunda parte de la llegada) no la olvida.
+    item_space_on_event(SP_ITEM, 3);
+    item_space_on_event(SP_ITEM, 4);
+    item_space_on_find_empty(1);
+    rng_queue(q, 2);
+    r = MBRand(5.0f);
+    CHECK(r == 0, "tras el evento 4 la casilla debe seguir contando (%d)", r);
+}
+
 static void uses_two_bytes(void) {
     int before;
     setup(1);
@@ -139,12 +166,39 @@ static void uses_two_bytes(void) {
           rng_calls() - before);
 }
 
+// Con los 65536 números posibles, cada resultado sale justo en la proporción de su peso (1 arriba o abajo por el
+// redondeo), y un peso 0 no sale nunca.
+static void exact_weights(void) {
+    static const int kWeights[][3] = { { 2, 1, 2 }, { 0, 0, 1 }, { 0, 1, 0 }, { 1, 0, 0 }, { 10, 10, 10 },
+                                       { 0, 3, 7 }, { 7, 0, 3 }, { 1, 10, 0 }, { 1, 1, 1 }, { 10, 1, 10 } };
+    int c, k, r;
+    setup(1);
+    for (c = 0; c < (int)(sizeof kWeights / sizeof kWeights[0]); c++) {
+        const int *w = kWeights[c];
+        int count[5] = { 0 }, total = w[0] + w[1] + w[2];
+        cfg_set("toad", (unsigned)w[0]);
+        cfg_set("baby_bowser", (unsigned)w[1]);
+        cfg_set("minigame", (unsigned)w[2]);
+        for (r = 0; r < 65536; r++) {
+            int v = land_item((unsigned char)(r >> 8), (unsigned char)r);
+            count[v >= 0 && v < 5 ? v : 4]++;
+        }
+        for (k = 0; k < 3; k++) {
+            double want = 65536.0 * w[k] / total;
+            CHECK(count[k] >= want - 1 && count[k] <= want + 1 && (w[k] != 0 || count[k] == 0),
+                  "pesos %d/%d/%d: el resultado %d sale %d veces (debe ser %.0f)", w[0], w[1], w[2], k, count[k], want);
+        }
+    }
+}
+
 int main(void) {
     cfg_load_toml("mods/item_space/mod.toml");
     RUN(same_as_game_when_not_armed);
     RUN(weights_follow_options);
     RUN(full_inventory_not_armed);
     RUN(only_first_rand_after_find);
+    RUN(last_turn_does_not_leak);
     RUN(uses_two_bytes);
+    RUN(exact_weights);
     return harness_done("item_space");
 }

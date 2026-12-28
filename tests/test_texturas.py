@@ -6,9 +6,11 @@ palabras de 32 bits cambiadas, RGBA32 con RG en la mitad baja y BA en la alta, p
 entrada cada 8 bytes) y comprueba que el decodificador devuelve la imagen. También empaqueta un .rtz y lo lee.
 """
 
+import argparse
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import zipfile
@@ -160,6 +162,14 @@ def test_recolor_and_pack():
     (r, g, b, a), grey = tx.pixels_of(out)
     check(g > r and g > b and a == 255, "el rojo pasa a verde: %r" % ((r, g, b, a),))
     check(grey == (128, 128, 128, 255), "el gris no cambia")
+    check(all(tx.in_range(x, tx.parse_range("0-360")) for x in range(361)), "0-360 son todos los tonos")
+    check([tx.in_range(x, tx.parse_range("330-20")) for x in (329, 330, 0, 20, 21)] ==
+          [False, True, True, True, False], "330-20 pasa por el 0")
+    try:
+        tx.parse_range("rojo")
+        check(False, "un rango mal escrito debe dar error")
+    except argparse.ArgumentTypeError:
+        pass
 
     with tempfile.TemporaryDirectory() as tmp:
         dump, pngs, pack_dir = Path(tmp, "volcado"), Path(tmp, "png"), Path(tmp, "mario.azul")
@@ -172,6 +182,10 @@ def test_recolor_and_pack():
         (dump / f"{h}.v4.tile.json").write_text(json.dumps(
             {"tile": {"fmt": 0, "siz": 2, "line": 1, "tmem": 0, "palette": 0}, "width": 4, "height": 4,
              "tlut": "None"}))
+        # Dos volcados a medias (el juego se cerró mientras los escribía) no deben parar los demás.
+        for name, text in (("00000000000000aa", '{"tile": {"fmt"'), ("00000000000000bb", '{"width": 4, "height": 4}')):
+            (dump / f"{name}.v4.tmem").write_bytes(bytes(tmem))
+            (dump / f"{name}.v4.tile.json").write_text(text)
 
         class A:
             pass
@@ -183,7 +197,7 @@ def test_recolor_and_pack():
         check(img.size == (4, 4) and img.getpixel((0, 0)) == (255, 0, 0, 255), "el PNG decodificado es rojo 4x4")
 
         a = A()
-        a.salida, a.texturas, a.rango, a.tono = str(pack_dir), [str(pngs / f"{h}.v4.png")], "330-20", 220
+        a.salida, a.texturas, a.rango, a.tono = str(pack_dir), [str(pngs / f"{h}.v4.png")], tx.parse_range("330-20"), 220
         a.min_saturacion, a.saturacion, a.brillo, a.escala = 0.25, 1.0, 1.0, 4
         check(quiet(tx.cmd_color, a) == 0, "color recolorea")
         img = Image.open(pack_dir / f"{h}.v4.png").convert("RGBA")
@@ -210,6 +224,16 @@ def test_recolor_and_pack():
               [{"path": f"{h}.v4.png", "hashes": {"rt64": h}},
                {"path": f"{h2.lower()}.v4.png", "hashes": {"rt64": h2.lower()}}],
               "entradas de las texturas: %r" % db["textures"])
+
+        other = Path(tmp, "otra")
+        other.mkdir()
+        img.save(other / f"{h}.v4.png")
+        cwd = os.getcwd()
+        os.chdir(other)
+        a.carpeta = "."
+        check(quiet(tx.cmd_paquete, a) == 0 and Path(tmp, "otra.rtz").exists(), "la carpeta actual (.) da otra.rtz")
+        os.chdir(cwd)
+        a.carpeta = str(pack_dir)
 
         a.version_hash = 5
         check(quiet(tx.cmd_paquete, a) == 1, "--version-hash distinto del de los nombres: error")

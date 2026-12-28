@@ -16,6 +16,7 @@ build/
 *.elf
 *.map
 *.nrm
+__pycache__/
 
 # Sistema
 .DS_Store

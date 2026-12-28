@@ -26,8 +26,11 @@ Todos se pueden activar a la vez.
 2. Cópialos en `%LOCALAPPDATA%\MarioParty3Recompiled\mods\`.
 3. Abre el juego, entra en **Mods**, activa los que quieras y ajusta sus opciones en el mismo menú.
 
-Compilados contra Mario Party 3: Recompiled 0.2.98 (los nombres de funciones del juego no han cambiado desde la
+Compilados contra Mario Party 3: Recompiled 0.2.143 (los nombres de funciones del juego no han cambiado desde la
 0.2.18). Todavía no se han probado en el juego: si algo falla, abre un issue.
+
+En las partidas en línea del port (aún ocultas), todos necesitan los mismos mods, en el mismo orden y **con las mismas
+opciones**. El juego comprueba los mods, pero no sus opciones: si no coinciden, la partida puede desincronizarse.
 
 ## Compilar
 
@@ -68,7 +71,10 @@ python tests/run.py bonus_stars       # uno solo
 ```
 
 Comprueban la lógica de cada mod: cuánto se cobra o se paga, qué estrella gana quién, si la ceremonia sigue los pasos
-de la original y si los textos propios caben. No ven lo que pasa en pantalla ni el juego real: eso se prueba jugando.
+de la original y si los textos propios caben. Varias repiten lo mismo con miles de casos al azar (textos de tienda,
+turnos, clasificaciones, partidas enteras) contra un cálculo aparte. `juntos` revisa los 7 mods a la vez: que no
+reemplacen la misma función, que sus opciones coincidan con la ficha y que las versiones cuadren. No ven lo que pasa en
+pantalla ni el juego real: eso se prueba jugando.
 
 ## Estructura
 
