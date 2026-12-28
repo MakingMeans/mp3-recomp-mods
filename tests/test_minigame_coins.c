@@ -65,6 +65,7 @@ static void setup(int type) {
     D_800A6D40_main[(MG_INDEX - 1) * 0x14 + 4] = (unsigned char)type;
     cfg_reset();
     cfg_set("places", 0);  // las pruebas del multiplicador, sin el premio por puesto
+    cfg_set("multiplier", 2);  // y con x2 (de serie es x1)
 }
 
 // Lo que el juego le paga al jugador después del hook.
@@ -88,7 +89,7 @@ static void expect_pay(int p, int original, int tenths, const char *what) {
 }
 
 static void win_prize_is_multiplied(void) {
-    setup(MG_4P);  // opción por defecto: x2
+    setup(MG_4P);
     *bonus_coin(0) = 10;
     minigame_coins_on_results();
     expect_pay(0, 10, 20, "ganador de un 4P (premio en bonusCoin)");
@@ -261,6 +262,30 @@ static void places_keeps_collected_coins_and_multiplies(void) {
     CHECK(paid(1) == 14, "2.º con 4 recogidas y x2: (4 + 3) x 2 = 14, paga %d", paid(1));
     CHECK(*bonus_coin(1) == 3, "bonusCoin del 2.º: %d", *bonus_coin(1));
     CHECK(paid(2) == 6 && paid(3) == 6, "empatados con x2: %d y %d", paid(2), paid(3));
+}
+
+// Recién instalado, sin tocar las opciones: 10 / 3 / 2 / 0 en un 4P y el premio original en los de equipos.
+static void out_of_the_box(void) {
+    static const int want[] = { 2, 10, 0, 3 };
+    int p;
+    setup_places(0x21);  // M.P.I.Q.: respuestas acertadas
+    cfg_reset();
+    enter_minigame(0x21);
+    D_8010C9C8_mpiq[0] = 1;
+    D_8010C9C8_mpiq[1] = 3;
+    D_8010C9C8_mpiq[2] = 0;
+    D_8010C9C8_mpiq[3] = 2;
+    *bonus_coin(1) = 10;
+    leave_and_pay(0x21);
+    for (p = 0; p < 4; p++) {
+        CHECK(paid(p) == want[p], "opciones de serie, jugador %d: paga %d, se esperaba %d", p, paid(p), want[p]);
+    }
+    setup(MG_2V2);
+    cfg_reset();
+    *bonus_coin(0) = *bonus_coin(3) = 10;
+    minigame_coins_on_results();
+    CHECK(paid(0) == 10 && paid(1) == 0 && paid(2) == 0 && paid(3) == 10, "opciones de serie en 2 contra 2: %d %d %d %d",
+          paid(0), paid(1), paid(2), paid(3));
 }
 
 static void places_off_and_other_types(void) {
@@ -853,6 +878,7 @@ int main(void) {
     RUN(losses_and_cap);
     RUN(places_unknown_order);
     RUN(places_keeps_collected_coins_and_multiplies);
+    RUN(out_of_the_box);
     RUN(places_off_and_other_types);
     clear_minigame_memory();
     RUN(reader_chip_shot);

@@ -4,9 +4,9 @@ Dos opciones para lo que se gana en los minijuegos:
 
 - **Premio por puesto** (activado de serie): en los minijuegos de 4 jugadores, 2.º y 3.º también cobran. 1.º 10,
   2.º 3, 3.º 2 y 4.º 0 monedas. Parasol Plummet, que no tiene ganador, queda como el original.
-- **Multiplicador**: x1 (original), x1.5, x2 (de serie), x3 o x5 de lo que se gana en los de 4 jugadores, 1 contra 3
+- **Multiplicador**: x1 (original, de serie), x1.5, x2, x3 o x5 de lo que se gana en los de 4 jugadores, 1 contra 3
   y 2 contra 2. Cuenta las monedas recogidas y los premios, y también suma para la Mini-Game Star. Va después del
-  premio por puesto: con x2 se cobra 20 / 6 / 4 / 0. Con x1 queda 10 / 3 / 2 / 0.
+  premio por puesto: con x1 queda 10 / 3 / 2 / 0; con x2 se cobra 20 / 6 / 4 / 0.
 
 Batalla, duelo, objeto y Game Guy no cambian. En 1 contra 3 y 2 contra 2 solo cobran los ganadores, como en el
 original.

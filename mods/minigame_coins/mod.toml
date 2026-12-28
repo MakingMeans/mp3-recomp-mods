@@ -1,8 +1,8 @@
 [manifest]
 id = "mp3_minigame_coins"
-version = "0.2.1"
+version = "0.2.2"
 display_name = "Monedas de minijuegos"
-description = "En los minijuegos de 4 jugadores paga por puesto: 1.º 10, 2.º 3, 3.º 2 y 4.º 0 monedas (Parasol Plummet, sin ganador, no cambia). Además multiplica lo que se gana en los de 4 jugadores, 1 contra 3 y 2 contra 2 (x1.5, x2, x3 o x5): las monedas recogidas y los premios. También cuenta para la Mini-Game Star. Batalla, duelo y Game Guy no cambian."
+description = "En los minijuegos de 4 jugadores paga por puesto: 1.º 10, 2.º 3, 3.º 2 y 4.º 0 monedas (Parasol Plummet, sin ganador, no cambia). Además puede multiplicar lo que se gana en los de 4 jugadores, 1 contra 3 y 2 contra 2 (x1.5, x2, x3 o x5): las monedas recogidas y los premios. También cuenta para la Mini-Game Star. Batalla, duelo y Game Guy no cambian."
 short_description = "Premio por puesto y más monedas en los minijuegos."
 authors = [ "Grupo de mods MP3" ]
 game_id = "marioparty3"
@@ -25,7 +25,7 @@ name = "Multiplicador"
 description = "Cuánto se multiplican las monedas ganadas en cada minijuego. Tope: 999 monedas."
 type = "Enum"
 options = [ "x1 (original)", "x1.5", "x2", "x3", "x5" ]
-default = "x2"
+default = "x1 (original)"
 
 [inputs]
 elf_path = "build/mod.elf"

@@ -4,6 +4,8 @@
 
 - **Estrellas bonus** (0.4.2): la estrella Item no contaba los objetos que cambian de pantalla (guante de duelo,
   lámparas, amuleto de la suerte...). Ahora se cuentan en la tirada de dado de ese turno.
+- **Monedas de minijuegos** (0.2.2): el multiplicador viene en x1 (antes, x2), para que el premio por puesto sea
+  10 / 3 / 2 / 0 sin tocar nada.
 - **Monedas de minijuegos** (0.2.1), premio por puesto:
   - Water Whirled daba el 2.º, el 3.º y el último al revés. El valor que se leía es la velocidad máxima de cada barco,
     y el juego se la sube a los de atrás.
